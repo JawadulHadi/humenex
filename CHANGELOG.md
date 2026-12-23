@@ -1,4 +1,4 @@
-# Changelog
+﻿# Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DB migrations (replace dev `synchronize`)
 - Stripe billing integration (checkout/webhooks/portal)
 - Refresh tokens, password reset, tenant user invites
-- Offer-accepted → Hire → Onboarding cross-module flow
+- Offer-accepted â†’ Hire â†’ Onboarding cross-module flow
 - Next.js admin console
 
 ## [0.1.0] - 2026-12-23
@@ -26,3 +26,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - LMS: courses, enrollments (tenant-scoped CRUD).
 - Payroll: salary structures, payroll runs, payslip generation (tenant-scoped).
 - Docker Compose for local Postgres, env config, project docs and naming convention.
+

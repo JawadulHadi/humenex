@@ -4,6 +4,8 @@
 
 **Current baseline (v0.1 foundation, already built):** NestJS + PostgreSQL + TypeORM, JWT auth, tenant onboarding, plan catalog/subscription + module gating, shared `Person` identity, and working CRUD vertical slices for HRMS/ATS/LMS/Payroll.
 
+**Progress (latest):** Swagger/OpenAPI (/api/docs), global error envelope + validation, CORS enabled, seat-limit enforcement, RBAC guards on module controllers, billing usage endpoint, and the flagship **ATS application → hire → HRMS employee** cross-module flow implemented.
+
 ---
 
 ## 1) Product vision & what makes it unique
@@ -194,9 +196,9 @@ src/
 ## 6) Phased delivery plan (end-to-end)
 
 ### Phase 0 â€” Foundation hardening (1â€“2 weeks) âœ…/next
-- Postgres + migrations; seed/demo data; Swagger/OpenAPI; validation/error format.
+- [x] Postgres + Swagger/OpenAPI + global error/validation format. [ ] Migrations; seed/demo data.
 - Auth hardening: refresh tokens, password reset, email verify, rate limiting.
-- Tenant/role guards on every endpoint; pagination/filtering; audit log base.
+- [x] RBAC guards on core module controllers + seat-limit enforcement. [ ] Pagination/filtering on all list endpoints; audit log base.
 - CI (lint/test/build), Dockerized dev, config validation.
 
 ### Phase 1 â€” Sellable SMB MVP (HRMS + ATS) (4â€“6 weeks)
@@ -243,10 +245,10 @@ src/
 
 ## 9) Immediate next actions (recommended sprint)
 
-1. Add DB migrations + Swagger + global pagination/error handling.
+1. [~] Add DB migrations + Swagger + global pagination/error handling (Swagger + error envelope done; migrations/pagination pending).
 2. Implement refresh tokens + password reset + invite-user-to-tenant.
 3. Stripe Checkout + webhook-driven subscription state (source of truth = webhook).
-4. Enforce seat limits + per-endpoint RBAC by role.
+4. [x] Enforce seat limits + per-endpoint RBAC by role (initial).
 5. Build the **Offer-accepted â†’ Hire â†’ Onboarding** cross-module flow (the flagship demo).
 6. Ship a minimal Next.js admin console for register/login + HRMS/ATS CRUD.
 
@@ -261,4 +263,5 @@ src/
 ---
 
 **Owner notes:** keep the "one Person identity + lifecycle automation" as the north star. Every feature should either (a) reduce re-entry across modules, (b) automate a handoff, or (c) strengthen the paid upgrade path. This is how Humenex stays unified *and* monetizable.
+
 

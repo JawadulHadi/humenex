@@ -1,13 +1,17 @@
 ﻿import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { HrmsService } from './hrms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { UserRole } from '../../common/enums';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 
 @Controller('hrms')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.HR, UserRole.MANAGER)
 export class HrmsController {
   constructor(private readonly hrms: HrmsService) {}
 
@@ -46,3 +50,4 @@ export class HrmsController {
     return this.hrms.listLeaveRequests(user.tenantId);
   }
 }
+

@@ -1,12 +1,17 @@
 ﻿import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { AtsService } from './ats.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { UserRole } from '../../common/enums';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
+import { HireApplicationDto } from './dto/hire-application.dto';
 
 @Controller('ats')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.HR, UserRole.RECRUITER)
 export class AtsController {
   constructor(private readonly ats: AtsService) {}
 
@@ -34,4 +39,11 @@ export class AtsController {
   listApplications(@CurrentUser() user: AuthUser, @Query('jobId') jobId?: string) {
     return this.ats.listApplications(user.tenantId, jobId);
   }
+
+  @Post('applications/:id/hire')
+  hireApplication(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: HireApplicationDto) {
+    return this.ats.hireApplication(user.tenantId, id, dto);
+  }
 }
+
+

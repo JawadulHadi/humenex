@@ -1,4 +1,4 @@
-﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { PlanCode, SubscriptionStatus } from '../../common/enums';
@@ -73,9 +73,32 @@ export class BillingService {
     const sub = await this.getSubscriptionForTenant(tenantId);
     const plan = this.getPlan(sub.planCode);
     if (!plan.modules.includes(module)) {
-      throw new BadRequestException(
+      throw new ForbiddenException(
         `Module '${module}' is not available on the ${plan.name} plan. Please upgrade.`,
       );
     }
+  }
+
+  async assertSeatAvailable(tenantId: string, currentCount: number): Promise<void> {
+    const sub = await this.getSubscriptionForTenant(tenantId);
+    const plan = this.getPlan(sub.planCode);
+    if (currentCount >= plan.seatLimit) {
+      throw new ForbiddenException(
+        `Seat limit reached (${plan.seatLimit}) on the ${plan.name} plan. Please upgrade to add more people.`,
+      );
+    }
+  }
+
+  async getUsage(tenantId: string) {
+    const sub = await this.getSubscriptionForTenant(tenantId);
+    const plan = this.getPlan(sub.planCode);
+    return {
+      plan,
+      subscription: sub,
+      limits: {
+        seats: plan.seatLimit,
+        modules: plan.modules,
+      },
+    };
   }
 }

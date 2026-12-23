@@ -26,8 +26,16 @@ export class BillingController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.OWNER, UserRole.ADMIN)
+  @Get('usage')
+  async usage(@CurrentUser() user: AuthUser) {
+    return this.billing.getUsage(user.tenantId);
+  }
+
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.ADMIN)
   @Post('change-plan')
   async changePlan(@CurrentUser() user: AuthUser, @Body() body: ChangePlanDto) {
     return this.billing.changePlan(user.tenantId, body.planCode as PlanCode);
   }
 }
+

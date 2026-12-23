@@ -5,11 +5,14 @@ import { AtsService } from './ats.service';
 import { Job } from './entities/job.entity';
 import { Application } from './entities/application.entity';
 import { BillingModule } from '../billing/billing.module';
+import { HrmsModule } from '../hrms/hrms.module';
+import { PeopleModule } from '../people/people.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Job, Application]), BillingModule],
+  imports: [TypeOrmModule.forFeature([Job, Application]), BillingModule, HrmsModule, PeopleModule],
   controllers: [AtsController],
   providers: [AtsService],
   exports: [AtsService],
 })
 export class AtsModule {}
+

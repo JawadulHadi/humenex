@@ -1,12 +1,16 @@
 ﻿import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { PayrollService } from './payroll.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { UserRole } from '../../common/enums';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 import { UpsertSalaryStructureDto } from './dto/upsert-salary-structure.dto';
 import { CreatePayrollRunDto } from './dto/create-payroll-run.dto';
 
 @Controller('payroll')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.PAYROLL)
 export class PayrollController {
   constructor(private readonly payroll: PayrollService) {}
 
@@ -40,3 +44,4 @@ export class PayrollController {
     return this.payroll.listPayslips(user.tenantId, runId);
   }
 }
+

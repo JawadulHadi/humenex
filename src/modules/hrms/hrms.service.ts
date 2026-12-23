@@ -29,6 +29,8 @@ export class HrmsService {
 
   async createEmployee(tenantId: string, dto: CreateEmployeeDto) {
     await this.billing.assertModuleEnabled(tenantId, 'hrms');
+    const currentCount = await this.employees.count({ where: { tenantId } });
+    await this.billing.assertSeatAvailable(tenantId, currentCount);
     return this.employees.save(this.employees.create({
       tenantId,
       personId: dto.personId,
@@ -61,3 +63,4 @@ export class HrmsService {
     return this.leaves.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 }
+

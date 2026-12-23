@@ -38,10 +38,12 @@ Humenex is built differently:
 - **SaaS core:** multi-tenant workspaces, JWT auth, role-based access, plan catalog & subscriptions
 - **Entitlements:** plan-aware module gating (Free / Starter / Pro / Enterprise)
 - **Domain APIs:** people, hiring, people ops, learning, and pay — tenant-scoped CRUD vertical slices
+- **Flagship flow:** hire an applicant in one move (`POST /api/ats/applications/:id/hire`) → creates the employee record in People Ops with the same identity (no re-entry)
 - **Dev-ready:** Dockerized Postgres, environment config, validated build
 
 **API base:** `http://localhost:3000/api`  
-**Health:** `GET /api/health`
+**Health:** `GET /api/health`  
+**API docs (Swagger):** `http://localhost:3000/api/docs`
 
 ## Quick start
 

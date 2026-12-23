@@ -1,0 +1,16 @@
+﻿import { Column, Entity, Index } from 'typeorm';
+import { BaseEntity } from '../../../common/base.entity';
+import { EmploymentStatus } from '../../../common/enums';
+
+@Entity('departments')
+export class Department extends BaseEntity {
+  @Index()
+  @Column({ type: 'uuid' })
+  tenantId!: string;
+
+  @Column({ length: 120 })
+  name!: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  description!: string | null;
+}

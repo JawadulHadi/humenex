@@ -1,0 +1,34 @@
+﻿import { Column, Entity, Index, ManyToOne, JoinColumn } from 'typeorm';
+import { BaseEntity } from '../../common/base.entity';
+import { UserRole } from '../../common/enums';
+import { Tenant } from '../tenants/tenant.entity';
+
+@Entity('users')
+export class User extends BaseEntity {
+  @Index()
+  @Column({ type: 'uuid' })
+  tenantId!: string;
+
+  @ManyToOne(() => Tenant, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'tenantId' })
+  tenant!: Tenant;
+
+  @Index({ unique: true })
+  @Column({ length: 160 })
+  email!: string;
+
+  @Column({ length: 120 })
+  passwordHash!: string;
+
+  @Column({ length: 80 })
+  firstName!: string;
+
+  @Column({ length: 80 })
+  lastName!: string;
+
+  @Column({ type: 'enum', enum: UserRole, default: UserRole.EMPLOYEE })
+  role!: UserRole;
+
+  @Column({ type: 'boolean', default: true })
+  isActive!: boolean;
+}

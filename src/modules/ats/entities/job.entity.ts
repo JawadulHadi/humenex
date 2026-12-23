@@ -1,0 +1,25 @@
+﻿import { Column, Entity, Index } from 'typeorm';
+import { BaseEntity } from '../../../common/base.entity';
+import { JobStatus } from '../../../common/enums';
+
+@Entity('jobs')
+export class Job extends BaseEntity {
+  @Index()
+  @Column({ type: 'uuid' })
+  tenantId!: string;
+
+  @Column({ length: 160 })
+  title!: string;
+
+  @Column({ length: 120, nullable: true })
+  department!: string | null;
+
+  @Column({ length: 120, nullable: true })
+  location!: string | null;
+
+  @Column({ type: 'enum', enum: JobStatus, default: JobStatus.DRAFT })
+  status!: JobStatus;
+
+  @Column({ type: 'text', nullable: true })
+  description!: string | null;
+}

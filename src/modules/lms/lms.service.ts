@@ -1,0 +1,48 @@
+﻿import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Course } from './entities/course.entity';
+import { Enrollment } from './entities/enrollment.entity';
+import { CreateCourseDto } from './dto/create-course.dto';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { BillingService } from '../billing/billing.service';
+
+@Injectable()
+export class LmsService {
+  constructor(
+    @InjectRepository(Course) private readonly courses: Repository<Course>,
+    @InjectRepository(Enrollment) private readonly enrollments: Repository<Enrollment>,
+    private readonly billing: BillingService,
+  ) {}
+
+  async createCourse(tenantId: string, dto: CreateCourseDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    return this.courses.save(this.courses.create({
+      tenantId,
+      title: dto.title,
+      description: dto.description ?? null,
+      status: dto.status,
+      durationMinutes: dto.durationMinutes ?? 0,
+    }));
+  }
+
+  listCourses(tenantId: string) {
+    return this.courses.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
+  }
+
+  async getCourse(tenantId: string, id: string) {
+    const course = await this.courses.findOne({ where: { id, tenantId } });
+    if (!course) throw new NotFoundException('Course not found');
+    return course;
+  }
+
+  async enroll(tenantId: string, dto: CreateEnrollmentDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    await this.getCourse(tenantId, dto.courseId);
+    return this.enrollments.save(this.enrollments.create({ tenantId, ...dto }));
+  }
+
+  listEnrollments(tenantId: string) {
+    return this.enrollments.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
+  }
+}

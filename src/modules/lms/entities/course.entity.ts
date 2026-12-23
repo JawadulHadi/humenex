@@ -1,0 +1,22 @@
+﻿import { Column, Entity, Index } from 'typeorm';
+import { BaseEntity } from '../../../common/base.entity';
+import { CourseStatus } from '../../../common/enums';
+
+@Entity('courses')
+export class Course extends BaseEntity {
+  @Index()
+  @Column({ type: 'uuid' })
+  tenantId!: string;
+
+  @Column({ length: 160 })
+  title!: string;
+
+  @Column({ type: 'text', nullable: true })
+  description!: string | null;
+
+  @Column({ type: 'enum', enum: CourseStatus, default: CourseStatus.DRAFT })
+  status!: CourseStatus;
+
+  @Column({ type: 'int', default: 0 })
+  durationMinutes!: number;
+}

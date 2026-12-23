@@ -1,0 +1,31 @@
+﻿import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+
+import databaseConfig from './config/database.config';
+import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { TenantsModule } from './modules/tenants/tenants.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { PeopleModule } from './modules/people/people.module';
+import { AtsModule } from './modules/ats/ats.module';
+import { HrmsModule } from './modules/hrms/hrms.module';
+import { LmsModule } from './modules/lms/lms.module';
+import { PayrollModule } from './modules/payroll/payroll.module';
+import { AppController } from './app.controller';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true, load: [databaseConfig] }),
+    DatabaseModule,
+    AuthModule,
+    TenantsModule,
+    BillingModule,
+    PeopleModule,
+    AtsModule,
+    HrmsModule,
+    LmsModule,
+    PayrollModule,
+  ],
+  controllers: [AppController],
+})
+export class AppModule {}

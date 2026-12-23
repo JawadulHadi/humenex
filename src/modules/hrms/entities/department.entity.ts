@@ -8,9 +8,10 @@ export class Department extends BaseEntity {
   @Column({ type: 'uuid' })
   tenantId!: string;
 
-  @Column({ length: 120 })
+  @Column({ type: 'varchar', length: 120 })
   name!: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
   description!: string | null;
 }
+

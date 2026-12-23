@@ -24,6 +24,7 @@ export class Payslip extends BaseEntity {
   @Column({ type: 'numeric', precision: 12, scale: 2 })
   netPay!: string;
 
-  @Column({ length: 3, default: 'USD' })
+  @Column({ type: 'varchar', length: 3, default: 'USD' })
   currency!: string;
 }
+

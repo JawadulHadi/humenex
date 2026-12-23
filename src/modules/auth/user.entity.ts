@@ -14,16 +14,16 @@ export class User extends BaseEntity {
   tenant!: Tenant;
 
   @Index({ unique: true })
-  @Column({ length: 160 })
+  @Column({ type: 'varchar', length: 160 })
   email!: string;
 
-  @Column({ length: 120 })
+  @Column({ type: 'varchar', length: 120 })
   passwordHash!: string;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   firstName!: string;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   lastName!: string;
 
   @Column({ type: 'enum', enum: UserRole, default: UserRole.EMPLOYEE })
@@ -32,3 +32,4 @@ export class User extends BaseEntity {
   @Column({ type: 'boolean', default: true })
   isActive!: boolean;
 }
+

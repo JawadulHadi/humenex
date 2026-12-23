@@ -13,7 +13,7 @@ export class LeaveRequest extends BaseEntity {
   @Column({ type: 'uuid' })
   employeeId!: string;
 
-  @Column({ length: 40 })
+  @Column({ type: 'varchar', length: 40 })
   type!: string; // annual, sick, unpaid, etc.
 
   @Column({ type: 'date' })
@@ -28,3 +28,4 @@ export class LeaveRequest extends BaseEntity {
   @Column({ type: 'varchar', length: 500, nullable: true })
   reason!: string | null;
 }
+

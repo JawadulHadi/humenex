@@ -8,13 +8,13 @@ export class Job extends BaseEntity {
   @Column({ type: 'uuid' })
   tenantId!: string;
 
-  @Column({ length: 160 })
+  @Column({ type: 'varchar', length: 160 })
   title!: string;
 
-  @Column({ length: 120, nullable: true })
+  @Column({ type: 'varchar', length: 120, nullable: true })
   department!: string | null;
 
-  @Column({ length: 120, nullable: true })
+  @Column({ type: 'varchar', length: 120, nullable: true })
   location!: string | null;
 
   @Column({ type: 'enum', enum: JobStatus, default: JobStatus.DRAFT })
@@ -23,3 +23,4 @@ export class Job extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   description!: string | null;
 }
+

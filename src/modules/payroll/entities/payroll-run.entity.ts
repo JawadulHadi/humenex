@@ -8,7 +8,7 @@ export class PayrollRun extends BaseEntity {
   @Column({ type: 'uuid' })
   tenantId!: string;
 
-  @Column({ length: 20 })
+  @Column({ type: 'varchar', length: 20 })
   period!: string; // e.g. 2026-12
 
   @Column({ type: 'enum', enum: PayrollRunStatus, default: PayrollRunStatus.DRAFT })
@@ -17,3 +17,4 @@ export class PayrollRun extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   processedAt!: Date | null;
 }
+

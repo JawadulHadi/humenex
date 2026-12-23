@@ -34,3 +34,4 @@ export class Subscription extends BaseEntity {
   @Column({ type: 'varchar', length: 120, nullable: true })
   externalSubscriptionId!: string | null;
 }
+

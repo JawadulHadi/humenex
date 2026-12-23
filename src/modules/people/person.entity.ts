@@ -12,16 +12,17 @@ export class Person extends BaseEntity {
   @Column({ type: 'varchar', length: 30, default: 'candidate' })
   personType!: PersonType;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   firstName!: string;
 
-  @Column({ length: 80 })
+  @Column({ type: 'varchar', length: 80 })
   lastName!: string;
 
   @Index()
-  @Column({ length: 160 })
+  @Column({ type: 'varchar', length: 160 })
   email!: string;
 
   @Column({ type: 'varchar', length: 40, nullable: true })
   phone!: string | null;
 }
+

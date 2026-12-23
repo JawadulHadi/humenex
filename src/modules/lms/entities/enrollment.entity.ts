@@ -22,3 +22,4 @@ export class Enrollment extends BaseEntity {
   @Column({ type: 'int', default: 0 })
   progressPercent!: number;
 }
+

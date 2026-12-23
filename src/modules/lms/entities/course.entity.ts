@@ -8,7 +8,7 @@ export class Course extends BaseEntity {
   @Column({ type: 'uuid' })
   tenantId!: string;
 
-  @Column({ length: 160 })
+  @Column({ type: 'varchar', length: 160 })
   title!: string;
 
   @Column({ type: 'text', nullable: true })
@@ -20,3 +20,4 @@ export class Course extends BaseEntity {
   @Column({ type: 'int', default: 0 })
   durationMinutes!: number;
 }
+

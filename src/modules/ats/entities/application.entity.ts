@@ -25,3 +25,4 @@ export class Application extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   notes!: string | null;
 }
+

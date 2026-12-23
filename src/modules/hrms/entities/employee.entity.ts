@@ -12,13 +12,13 @@ export class Employee extends BaseEntity {
   @Column({ type: 'uuid' })
   personId!: string;
 
-  @Column({ length: 60, nullable: true })
+  @Column({ type: 'varchar', length: 60, nullable: true })
   employeeNumber!: string | null;
 
   @Column({ type: 'uuid', nullable: true })
   departmentId!: string | null;
 
-  @Column({ length: 120, nullable: true })
+  @Column({ type: 'varchar', length: 120, nullable: true })
   title!: string | null;
 
   @Column({ type: 'enum', enum: EmploymentStatus, default: EmploymentStatus.ACTIVE })
@@ -30,3 +30,4 @@ export class Employee extends BaseEntity {
   @Column({ type: 'numeric', precision: 12, scale: 2, nullable: true })
   baseSalary!: string | null;
 }
+

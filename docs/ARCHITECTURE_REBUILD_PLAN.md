@@ -1,167 +1,257 @@
-# Humenex Architecture Review and Rebuild Plan
+# Humenex Architecture Review and BE/FE Rebuild Plan
 
-## Purpose and decision
+## Purpose and recommendation
 
-This is a current-state review and an implementation plan for rebuilding Humenex across its backend (BE) and frontend (FE). It is a plan, not a claim that the rebuild has been implemented. Preserve the existing product direction—one tenant-scoped workforce platform and a shared Person identity—while replacing unsafe boundaries incrementally.
+This document distinguishes the implementation observed in the repository from the intended rebuild. Recent code changes advance the plan, but they do not complete it. The recommended destination remains a **modular monolith**: one NestJS API, one Next.js application, and PostgreSQL, with module ownership and explicit contracts. Do not split services or add infrastructure before requirements justify it.
 
-**Recommended target: a modular monolith.** Keep one NestJS API, one Next.js web app, and PostgreSQL. Split by business capability inside the codebase, define explicit contracts, and do not introduce microservices, Redis, queues, or a billing provider until measured requirements and product behavior justify them.
+## Current architecture flow (verified against source)
 
-## 1. Current system snapshot
+```mermaid
+flowchart LR
+  subgraph Browser[Browser]
+    Public[Landing / login / registration]
+    Console[Dashboard / feature pages]
+    Client[web/src/lib/api.ts]
+    Storage[(localStorage access + refresh tokens)]
+    Public --> Client
+    Console --> Client
+    Client --> Storage
+  end
+
+  subgraph API[NestJS API /api]
+    Bootstrap[main.ts validation / errors / Helmet / CORS / cookie parser]
+    Auth[Auth register / login / refresh / logout]
+    Guards[JWT guard + controller role guard]
+    Billing[Entitlements + seat limits]
+    People[Shared Person]
+    ATS[Jobs / applications / hire]
+    HR[Employees / departments / leave]
+    LMS[Courses / enrollments]
+    Payroll[Structures / runs / payslips]
+    Tenant[Tenant / subscription]
+    Bootstrap --> Auth
+    Bootstrap --> Guards
+    Guards --> People
+    Guards --> ATS
+    Guards --> HR
+    Guards --> LMS
+    Guards --> Payroll
+    Auth --> Tenant
+    ATS --> People
+    ATS --> HR
+    ATS --> Billing
+    HR --> Billing
+    LMS --> Billing
+    Payroll --> Billing
+  end
+
+  subgraph DB[PostgreSQL / TypeORM]
+    Tables[(Tenant, user, refresh token, people, HR, ATS, LMS, payroll, billing)]
+    Migrations[Initial + tenant safety + refresh token migrations]
+  end
+
+  Client -->|Bearer access token| Bootstrap
+  Auth -->|Access and refresh token JSON| Client
+  People --> Tables
+  ATS --> Tables
+  HR --> Tables
+  LMS --> Tables
+  Payroll --> Tables
+  Tenant --> Tables
+  Migrations --> Tables
+```
+
+**Observed caveats:** refresh tokens are hashed at rest, but returned in JSON and stored in browser localStorage. `cookie-parser` is installed but not used to establish the session. `ThrottlerModule` was registered; a global guard was not originally configured. This pass adds the global throttler guard. CORS origins must be set to the deployed web origin. Client-side route guards are not authorization.
+
+## Target architecture and product flow
+
+```mermaid
+flowchart TB
+  Actor[Owner / Admin / HR / Recruiter / Manager / Payroll / Employee]
+  subgraph Web[Next.js web]
+    AppRouter[Public / workspace / self-service routes]
+    Features[Feature components + hooks + schemas]
+    Contract[OpenAPI-derived request and response types]
+    BFF[Server-validated HttpOnly session / BFF]
+    AppRouter --> Features --> Contract
+    AppRouter --> BFF
+  end
+
+  subgraph API[NestJS modular monolith]
+    HTTP[HTTP adapters: validation / OpenAPI / stable errors]
+    IdentityContext[Verified identity + workspace membership + tenant context]
+    Policy[RBAC + resource authorization + plan entitlements]
+    UseCase[Application commands / queries]
+    Modules[Domain modules, owned persistence, explicit contracts]
+    HTTP --> IdentityContext --> Policy --> UseCase --> Modules
+  end
+
+  subgraph Domains[Capabilities]
+    Identity[Identity + workspace membership]
+    Person[Canonical Person]
+    Hiring[Jobs → applications → interview / offer]
+    HR[Employee → onboarding → leave / attendance]
+    Learning[Assignments → learning progress → credentials]
+    Payroll[Compensation → draft → review / approval → payslips]
+    Billing[Entitlements + provider-confirmed subscription state]
+  end
+
+  subgraph Platform[Data and operations]
+    DB[(PostgreSQL with tenant-aware constraints and migrations)]
+    Audit[(Append-only audit trail)]
+    Outbox[Transactional outbox only for asynchronous integrations]
+    Providers[Payment / email / object storage]
+    Ops[Structured logs / health / metrics / alerts]
+  end
+
+  Actor --> AppRouter
+  BFF --> HTTP
+  Contract --> HTTP
+  Modules --> Domains
+  Identity --> DB
+  Person --> DB
+  Hiring --> DB
+  HR --> DB
+  Learning --> DB
+  Payroll --> DB
+  Billing --> DB
+  Policy --> Audit
+  Modules --> Outbox --> Providers
+  HTTP --> Ops
+  Hiring -->|atomic hire: preserve Person, create Employee, advance Application| HR
+  HR -->|approved employee and leave inputs| Payroll
+  HR -->|onboarding learning assignments| Learning
+```
+
+This target is not yet implemented: the app currently stores bearer tokens in localStorage; membership-based authorization, resource policies, provider-backed billing, payroll approval, full onboarding, and outbox delivery are still future work.
+
+## Current stack and layout
 
 ### Backend
 
-- NestJS + TypeScript API in `src/`, prefixed with `/api`; Swagger is served from `/api/docs`.
-- TypeORM/PostgreSQL. A hand-authored initial migration exists in `src/database/migrations/` and production synchronization defaults off.
-- Modules currently cover auth, tenants, billing, people, ATS, HRMS, LMS, and payroll. Each domain generally has a controller, service, DTOs, and entities.
-- JWT access tokens carry user, tenant, email, and role claims. Controllers use auth and role guards and pass tenant IDs into services.
-- A shared `Person` model connects candidate and employee-related workflows, and ATS exposes a hire endpoint.
+- NestJS + TypeScript; `/api` prefix and Swagger at `/api/docs`.
+- PostgreSQL + TypeORM 0.3; aligned API manifest and lockfile use NestJS 10 and TypeORM 0.3.
+- Modules: auth, tenants, billing, people, ATS, HRMS, LMS, payroll.
+- Recent additions visible in source: hashed refresh-token persistence, registration transaction, hire transaction, payroll run transaction, tenant-safety and refresh-token migrations, Helmet, configurable CORS, throttler module and global guard, and cent-based payroll calculations.
+- Existing architecture is still service-to-service Nest module wiring; it has not been reorganized into the proposed identity/workspace/platform boundaries.
 
 ### Frontend
 
-- Next.js App Router + React + TypeScript + Tailwind in `web/`.
-- Routes cover public landing, login/register, overview, people, hiring, learning, payroll, and billing.
-- Pages call API endpoints directly through `web/src/lib/api.ts`; data types are sparse and page-local.
-- The browser stores the access token and user/tenant records in `localStorage`. Auth gating is a client-side effect, so server-rendered content is not protected by that check.
-- Feature pages contain repeated fetch/form/error state patterns and permissive `any` typing. No FE unit or browser-test suite was found.
+- Next.js App Router, React, TypeScript, Tailwind; public landing/login/register and dashboard/people/hiring/learning/payroll/billing screens.
+- API calls are direct from client components through `web/src/lib/api.ts`; tokens and workspace display data use localStorage.
+- Types are thin/page-local; client loading/error/state patterns repeat. No frontend unit/component/e2e test suite was found.
 
-### Delivery and docs
+### Runtime and docs
 
-- `docs/END_TO_END_PLAN.md` is a product roadmap, not an executable architecture/engineering plan; `docs/review.md` is historical and disagrees with the current tree.
-- GitHub Actions now checks API tests/build, web build, API image build, and Compose syntax. Web/API lint remain advisory; API install still needs `--legacy-peer-deps`, and the test command allows an empty suite.
-- Root `Dockerfile` builds only the API; Compose still starts PostgreSQL only. During this review, the unused OCR package installation was removed, the runtime port was aligned to `3000`, and the runtime image now runs as the non-root Node user.
-- Added the correctly named root `.dockerignore`; the existing tracked file named `dockerignore` is not Docker's default ignore filename.
+- Root Dockerfile builds the API only. Compose starts PostgreSQL only.
+- `.dockerignore` is present; the older file named `dockerignore` is not Docker's default ignore filename.
+- README links the product roadmap and technical plan. Contributor instructions now list separate API/web installs and checks.
+- Current CI checks API lint/typecheck/test/build, web lint/typecheck/build, API image build, and Compose syntax. Web lint still reports existing errors, so CI remains blocked until they are resolved or consciously staged.
 
-## 2. Main issues to address
+## Alignment review: plan vs current changes
 
-### P0 — release correctness and security boundaries
+| Plan item | Current evidence | Assessment |
+|---|---|---|
+| Align API dependency family | Root manifest/lockfile use Nest 10 and TypeORM 0.3; strict `npm ci` succeeds | Implemented; peer bypass removed from CI |
+| Reproducible lint/test checks | API flat ESLint config, API test, strict CI scripts | Partially implemented; API lint clean; web lint has 44 errors |
+| Registration/hire/payroll atomicity | Transactions present in service code | Improved; need PostgreSQL integration and concurrency/idempotency tests |
+| Refresh token lifecycle | Hash-at-rest storage, refresh/revoke endpoints, short access-token setting | Partial; browser still stores raw access and refresh tokens; refresh rotation lacks demonstrated concurrent-use defense |
+| Tenant data integrity | Tenant-safety migrations added | Partial; verify every relation and cross-tenant invariant with DB-backed tests |
+| HTTP security | Helmet, origin list, cookie parser, throttler registration | Partial; global throttle guard added in this pass; CORS deployment config and cookie session remain incomplete |
+| Payroll safety | Integer-cent helpers and transactional run writes | Partial; run transitions to processed during creation, without review/approval workflow or country rules |
+| Modular monolith target | Existing modules remain ATS/HRMS/LMS/payroll plus auth/tenant/billing/people | Target is architectural guidance, not a repo reorganization |
+| FE session architecture | Current app still client-only/localStorage | Target not met; HttpOnly session/BFF is a prerequisite to claim auth hardening |
+| Full Docker delivery | API image builds; no web image or complete Compose app | Partial; separate web image/full-stack smoke remain future work |
 
-1. **Dependency alignment:** the current manifest mixes Nest major versions and TypeORM `1.x`; `npm ci` fails strict peer resolution. The CI workflow uses `--legacy-peer-deps` as a temporary accommodation. Select compatible, supported versions, regenerate the lockfile deliberately, and remove that flag once clean installs pass.
-2. **Auth/session safety:** bearer tokens in browser `localStorage` are exposed to any successful script injection. Move to an HttpOnly, Secure, SameSite cookie session/BFF design, add CSRF protections as appropriate, short-lived access tokens and refresh/revocation strategy, and remove client-side authorization as the security boundary.
-3. **Tenant consistency:** many tenant-owned rows have no foreign keys to their tenant or parent record; user email is globally unique, which may conflict with account membership in multiple workspaces. Use composite tenant-aware uniqueness/foreign keys for owned records, and decide whether identity is global with tenant memberships.
-4. **Atomic writes:** workspace registration creates tenant, subscription, and user in separate writes. ATS hire creates the employee before updating the application. Payroll run/payslip writes are multi-step. Use database transactions and idempotency/unique constraints for workflows that must not partially complete.
-5. **Payroll correctness:** floating-point `Number` math is used for currency, and payroll processing is marked processed during run creation. Use decimal-safe arithmetic, explicit draft → review → approval → finalized/paid states, immutable calculation snapshots, permissions, audit events, and integration tests before treating this as real payroll.
-6. **Plan changes:** `changePlan` activates a plan without payment confirmation. Keep plan management in a non-production/demo mode until payment/provider events, authorization, idempotency, and subscription lifecycle are real.
+## Main risks to resolve before production
 
-### P1 — product and operational quality
+1. **Session security:** migrate bearer and refresh tokens from localStorage/JSON to HttpOnly Secure SameSite cookies or a server-side BFF; design CSRF defenses, rotation/reuse detection, revocation, and server-validated workspace membership.
+2. **Authorization:** current role guard compares a role value; it is not membership-scoped permission management or resource-level authorization. Add multi-workspace memberships and negative cross-tenant/role tests.
+3. **Tenant-safe relational constraints:** confirm composite tenant ownership for every parent/child relation, uniqueness, seat-limit concurrency, and migration upgrade safety on a restored dataset.
+4. **Billing truth:** `changePlan` directly updates subscription state without provider-confirmed payment. Keep it explicitly demo-only until provider webhooks, signature validation, idempotency, and lifecycle handling exist.
+5. **Payroll:** integer cents are an improvement for two-decimal amounts, but currency scale, rounding rules, supported jurisdictions, source snapshots, draft/review/approval/finalization, authorization, immutable audit, and payroll integration tests remain required.
+6. **Frontend lint and correctness:** current source has `any`, state-in-effect, dependency and unused-import findings. API failures are swallowed in some dashboard requests. Fix types and loading/error/empty states; do not turn failures into zero-count success.
+7. **Testing:** the new API plan-catalog unit suite is a start. There are still no PostgreSQL integration, migration upgrade, tenant-isolation, frontend component, or browser journey suites.
+8. **Dependency/security audit:** successful installs report existing advisories. Review `npm audit` output and upgrade direct/transitive packages deliberately; do not apply `npm audit fix --force` without compatibility tests.
 
-- Tests are effectively absent; `--passWithNoTests` currently hides that gap. Add focused BE unit tests, PostgreSQL-backed integration tests, tenant isolation tests, and FE component/Playwright flow tests; make missing test suites fail CI when the first test stage is in place.
-- Web lint has numerous existing errors (including `any`, unused values, and effect-state rules); API lint cannot run reliably because lint tooling/configuration is inconsistent with the API package manifest. Make lint reproducible and blocking after baseline cleanup.
-- Add readiness/liveness, startup config validation, request IDs, structured logs, DB migration verification, pagination, consistent API response/error types, and CORS origin allowlisting.
-- FE currently swallows some API errors and turns failed dashboard calls into empty data, which can misrepresent failures as zero activity. Give pages explicit loading, empty, and error states.
-- The current migration and entities need consistency checks, database constraints, tenant-aware indexes, and forward/backward migration review. Never rewrite an applied migration; create follow-up migrations and a documented data migration strategy.
-
-## 3. Target architecture
-
-### Repository boundaries
+## Target repository boundaries
 
 ```text
 src/
-  app/                 # composition root, global config, API bootstrap
+  app/                 # bootstrap and composition root
   platform/            # auth/session, tenant context, authorization, audit, errors
   modules/
     identity/          # users, memberships, shared Person identity
-    workspace/         # tenant lifecycle and settings
+    workspace/         # tenant lifecycle/settings
     billing/           # entitlements and subscription lifecycle
-    people/            # employee/candidate-facing canonical person records
-    hiring/            # roles, applications, interviews, offers, hire command
-    hr/                # employees, departments, leave, onboarding
+    people/            # canonical person records
+    hiring/            # roles, applications, interviews, offers, hire use case
+    hr/                # employees, org, leave, onboarding
     learning/          # courses, assignments, progress, credentials
-    payroll/           # compensation, periods, calculations, approval, payslips
+    payroll/           # compensation, calculation, approval, payslips
   database/            # migrations, fixtures, test harness
 web/src/
-  app/                 # routes and layouts only
-  features/            # one folder per capability; components, hooks, schemas
-  shared/              # design system, API client, session, reusable utilities
-  server/              # server-only API/BFF/session access
-  contracts/           # generated or verified API types
+  app/                 # routing/layout only
+  features/            # capability-owned views, forms, hooks, schemas
+  shared/              # design system, API client, common utilities
+  server/              # BFF/session enforcement
+  contracts/           # generated/verified API types
 ```
 
-These are logical module names; preserve existing API paths during migration or provide versioned compatibility. Use a modular monolith with explicit application commands/queries and module-owned persistence. Cross-module behavior goes through application-level use cases/domain events, not controllers calling another feature's private repository.
+Preserve existing routes or add compatibility/versioning before changing API paths. Keep module internals private; cross-module actions use explicit application use cases and transaction boundaries.
 
-### Backend rules
+## Rebuild phases and exit gates
 
-- Build a verified tenant/workspace context from the authenticated session. Client-supplied tenant identifiers never define access scope.
-- Make workspace membership the authorization join; permissions combine role/capability plus resource-level constraints. Centralize policy checks and audit sensitive decisions.
-- Use DTO validation at HTTP boundaries, typed application commands internally, stable error envelopes, pagination, and generated OpenAPI types.
-- Enforce tenant ownership in service queries and DB constraints. Add composite references/unique indexes so a record cannot reference a parent from another tenant.
-- Use migrations only outside ephemeral local/test databases. Validate migrations against a clean DB and an upgrade fixture in CI.
-- Keep multi-write workflows transactional. Use an outbox only when asynchronous delivery is added; require idempotency for externally retried commands/webhooks.
-- Treat payroll as a separate high-risk capability with decimal arithmetic, frozen inputs, explicit approvals, authorization, and audit trails.
+### Phase 0 — dependable developer baseline
 
-### Frontend rules
+- [x] Align API manifest/lock around NestJS 10 and TypeORM 0.3; remove peer bypass from CI.
+- [x] Declare flat API lint tooling, add API typecheck/test scripts, and add first plan-catalog unit tests.
+- [x] Set web ESLint to a major compatible with its Next ESLint config and align web lockfile.
+- [x] Add current and target flowcharts; correct package install/verification instructions.
+- [ ] Reduce and resolve the web lint baseline; enable CI only once `npm run lint` passes without suppressing substantive rules.
+- [ ] Add API/frontend integration coverage and audit the existing dependency advisories.
+- Gate: clean checkout installs both packages, passes all CI checks, and builds API image.
 
-- Keep route files thin; feature folders own domain schemas, data hooks, and page components.
-- Prefer server-side session validation through the BFF/HttpOnly cookie path; no access token in local storage. Do not rely on hidden navigation or client guards for authorization.
-- Define shared API request/response types from OpenAPI or contract tests. Validate forms at the edge and represent loading/error/empty/success states explicitly.
-- Establish shared layout, accessible forms/tables/dialogs, consistent design tokens, and responsive behavior before expanding module screens.
-- Use a query/cache layer only when the feature needs it; avoid duplicating server state in ad hoc component state.
-- Add tests for sign-in/session, workspace onboarding, people CRUD, candidate-to-hire, and billing-entitlement UI behavior.
+### Phase 1 — secure identity, workspace, data boundary
 
-### Runtime and containers
+- [x] Transactions for registration and hire; added hashed refresh tokens, tenant safety migrations, headers, configurable CORS, and global throttler guard.
+- [ ] Replace localStorage tokens with HttpOnly cookie/BFF sessions, CSRF policy, refresh-token reuse detection, and server-validated session/workspace membership.
+- [ ] Test that tenant and role boundaries hold for every read/write; add DB constraints/composite relations where migration review confirms the invariants.
+- [ ] Add startup validation for secrets/production config, auditable sensitive operations, rate-limit tests, and migration upgrade/restore tests.
+- Gate: cross-tenant denial, session lifecycle, and migration upgrade tests pass on PostgreSQL.
 
-- Keep separate API and web production images with multi-stage builds and non-root runtime users; avoid copying env files, node_modules, Git history, or build artifacts into contexts.
-- Align container ports with `PORT` and service health checks. Compose should provide local Postgres and application services only when application Dockerfiles exist and local env/dependency behavior is understood.
-- Pin image base versions intentionally; do not install unrelated OCR assets. Run migration as an explicit release/deploy step, not on every API replica startup.
-- In CI: reproducible install → lint/typecheck → unit tests → integration tests against PostgreSQL → production builds → Docker builds → image/config/security scans. Publish only from protected release/tag events after secrets and registry permissions are configured.
+### Phase 2 — domain/API rebuild
 
-## 4. Rebuild plan and exit gates
+1. Identity/workspace/people: explicit memberships, invitations, canonical Person identity, tenant-safe pagination.
+2. Hiring: job stages, interviews/offers, accepted-hire use case, safe retries, audit and integration tests.
+3. HR: employee lifecycle, org model, leave policies/approvals, attendance, onboarding.
+4. Learning: lessons, assignments, progress, completion and credential lifecycle.
+5. Payroll: define supported jurisdiction; freeze input snapshots; add decimal/currency rules, review/approval, finalization, payslips and audit before claiming usable payroll.
+6. Billing: separate entitlements from provider state; activate via verified provider events and idempotent webhook processing.
 
-### Phase 0 — make the baseline trustworthy
+Capability gate: API contract, authorization matrix, migration, unit and integration tests, OpenAPI update, and product acceptance criteria.
 
-- Choose one compatible NestJS/TypeORM dependency set; reconcile `package.json` and committed lockfiles, and prove `npm ci` works with no peer bypass. Current CI uses the peer bypass as a temporary workaround.
-- Standardize lint/toolchain per package. Remove advisory lint only after the baseline is clean; install config and plugins explicitly.
-- Remove `--passWithNoTests` as a permanent masking mechanism; add at least smoke/unit tests and require the intended suites.
-- [x] Add the correctly named `.dockerignore`, remove unused OCR installation after checking source references, align API image port, and add API image build plus Compose config to CI.
-- [ ] Replace peer bypass after dependency alignment; add API lint tooling and reduce frontend lint findings; add tests instead of relying on an empty-suite allowance.
-- Gate: clean checkout can install, lint, test, build, and build the API image from CI without manual state.
+### Phase 3 — frontend rebuild on stable contracts
 
-### Phase 1 — security and data foundation
+- Establish server session/BFF first; keep access tokens out of browser-readable storage.
+- Build shared app shell, navigation, typed API client, form/error primitives, and explicit loading/error/empty states.
+- Deliver slices in order: account/workspace setup, people, hiring-to-hire, HR approvals, learning, payroll review/self-service, provider-backed billing.
+- Add accessible responsive UI, component tests, and Playwright journeys.
+- Gate: no API errors represented as empty data and no workspace access possible by editing local state or request IDs.
 
-- Design account/workspace membership, tenant-aware constraints, unique keys, deletion/retention, and migration compatibility before changing persisted IDs.
-- Add cookie/BFF session flow, CSRF protections where applicable, session revocation, rate limits, strict CORS, startup secret checks, and audit logging.
-- Add transaction boundaries for registration, hiring, and payroll; enforce idempotency and constraint-backed deduplication.
-- Add PostgreSQL test harness, tenant-crossing negative tests, migration up/down tests, and baseline observability.
-- Gate: all critical auth/tenant tests pass and migration paths preserve existing records on a restored copy of production-like data.
+### Phase 4 — release/operations
 
-### Phase 2 — domain API rebuild
+- Add separate production API/web images and complete local Compose profile with readiness checks.
+- CI: strict installs → lint/typecheck → unit tests → PostgreSQL integration/migration tests → builds → Docker builds → image/config/security checks.
+- Add controlled migration deploy, staging smoke test, rollback procedure, backup/restore exercise, observability and secret rotation.
+- Publish only from protected release workflows with registry/environment permissions explicitly configured.
 
-1. **Identity/workspaces/people:** canonical person profile, account memberships and invitations; tenant-safe CRUD and pagination.
-2. **Hiring:** jobs, applications, interview/offer stages, permissions; transactional accept/hire command links existing person to employee and is safe to retry.
-3. **HR:** employee lifecycle, department/org data, leave policies/requests/approvals, onboarding checklists.
-4. **Learning:** course/lesson model, assignments, enrollment/progress, completion/certification rules.
-5. **Payroll:** first define supported country/legal scope with domain review; implement decimal-safe calculation, frozen inputs, approvals, audit, and payslip access before expanding.
-6. **Billing:** entitlements separate from provider state; provider-backed activation through verified idempotent webhooks, never client-side plan selection alone.
-- Gate each capability on API contract, authorization matrix, migration, unit tests, integration tests, and OpenAPI update.
+## Documentation ownership
 
-### Phase 3 — frontend rebuild against stable contracts
+- Keep `docs/END_TO_END_PLAN.md` as product roadmap; use this file for technical target/current state and rebuild gates.
+- Keep `CONTRIBUTING.md` commands aligned with scripts and CI; never recommend routine lockfile rewrites.
+- Any decision changing identity/membership, session model, payroll jurisdiction, API compatibility, or deployment topology requires a decision record before implementation.
 
-- Create shared app shell, navigation and session model, typed API client, form/error primitives, and route-level loading/error handling.
-- Build end-to-end slices in this order: workspace create/sign-in; people/employee directory; hiring pipeline and hire handoff; leave approvals; learning; payroll read/review surfaces; billing only after provider lifecycle exists.
-- Add accessibility checks, responsive verification, component tests, and Playwright journeys for highest-value flows.
-- Gate: no page treats API failure as empty data, and users cannot access a workspace by changing browser state or request IDs.
+## Scope
 
-### Phase 4 — release and operations
-
-- Add separate API/web production Dockerfiles, Compose local full-stack profile, service health checks, image build/cache, SBOM and vulnerability checks.
-- Add staging deploy with reviewed migration step, smoke checks and rollback procedure; production deploy only with approval and backups/restore verification.
-- Add metrics/logging/alerts, dependency update automation, secret rotation, and recovery exercises.
-- Gate: reproducible release, rollback, and database restore have been exercised; image publishing requires protected GitHub environments and registry secrets.
-
-## 5. Suggested first backlog
-
-1. Resolve dependency-version alignment and clean-install behavior without changing unrelated manifest edits.
-2. Add typed API error/response shapes and normalize web errors without swallowing failures.
-3. Create tests for cross-tenant access denial, registration rollback, ATS hire rollback/idempotency, seat-limit concurrency, and payroll decimal rounding.
-4. Define the membership/session and tenant-aware database migration design before implementing the cookie/BFF change.
-5. Replace frontend storage-based auth guard and then rebuild features incrementally against stable API contracts.
-6. Add production Dockerfiles for API and web, adjust Compose, and extend CI to build and smoke-test both services.
-
-## 6. Documentation and decision records
-
-- Keep `docs/END_TO_END_PLAN.md` as the product roadmap; link this technical plan from it after deciding whether to replace its outdated progress statements.
-- Update `CONTRIBUTING.md` only after CI commands and dependency policy have been stabilized.
-- For any architecture decision that changes tenancy, authentication, payroll/legal scope, API compatibility, or deployment topology, add a short decision record before implementation.
-
-## Scope boundary
-
-This review inspected the checked-in BE/FE structure, representative controllers/services/entities, frontend route components and API client, migration, manifests, Dockerfile, Compose file, and contributor/product docs. It is not a security audit, legal/payroll compliance assessment, production load test, or proof that every business invariant is met. Treat the findings as code-level risks to verify with tests and domain review before release.
+This is a source-level review of representative API modules/services/entities/migrations, frontend routes/client, manifests, workflow, Docker/Compose, and docs. It is not a security audit, payroll/legal compliance review, complete invariant proof, or production performance test. Verify claims with PostgreSQL-backed tests and domain review before release.

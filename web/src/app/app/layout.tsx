@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Briefcase, GraduationCap, Wallet, CreditCard, LogOut, Menu } from "lucide-react";
-import { clearSession, getToken } from "@/lib/api";
+import { getToken, logout } from "@/lib/api";
 
 const nav = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
@@ -31,11 +31,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (t) setTenant(JSON.parse(t));
   }, [router]);
 
-  function logout() {
-    clearSession();
-    localStorage.removeItem("humenex_user");
-    localStorage.removeItem("humenex_tenant");
-    router.push("/login");
+  async function onLogout() {
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+    }
   }
 
   return (
@@ -65,7 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="text-sm font-medium">{user ? `${user.firstName} ${user.lastName}` : ""}</div>
             <div className="text-xs text-[var(--muted)]">{user?.email || ""}</div>
           </div>
-          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--muted)] hover:bg-[var(--surface-2)]">
+          <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--muted)] hover:bg-[var(--surface-2)]">
             <LogOut size={18} /> Sign out
           </button>
         </div>
@@ -89,4 +90,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-# Contributing to Humenex
+﻿# Contributing to Humenex
 
 ## Before you start
 
@@ -81,3 +81,4 @@ The current Dockerfile builds the API only. It does not build the Next.js web ap
 ## Reporting issues
 
 Use GitHub Issues for standard bugs. Include reproduction steps, expected and actual behavior, and redacted logs. Do not post vulnerability details publicly; follow [SECURITY.md](./SECURITY.md).
+

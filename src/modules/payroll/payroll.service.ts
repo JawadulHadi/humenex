@@ -1,6 +1,6 @@
 ﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { SalaryStructure } from './entities/salary-structure.entity';
 import { PayrollRun } from './entities/payroll-run.entity';
 import { Payslip } from './entities/payslip.entity';
@@ -9,6 +9,15 @@ import { CreatePayrollRunDto } from './dto/create-payroll-run.dto';
 import { BillingService } from '../billing/billing.service';
 import { PayrollRunStatus } from '../../common/enums';
 
+function toCents(value: string | number): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) throw new BadRequestException('Invalid money value');
+  return Math.round(n * 100);
+}
+function fromCents(cents: number): string {
+  return (cents / 100).toFixed(2);
+}
+
 @Injectable()
 export class PayrollService {
   constructor(
@@ -16,6 +25,7 @@ export class PayrollService {
     @InjectRepository(PayrollRun) private readonly runs: Repository<PayrollRun>,
     @InjectRepository(Payslip) private readonly payslips: Repository<Payslip>,
     private readonly billing: BillingService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async upsertSalaryStructure(tenantId: string, dto: UpsertSalaryStructureDto) {
@@ -44,42 +54,50 @@ export class PayrollService {
 
   async createRun(tenantId: string, dto: CreatePayrollRunDto) {
     await this.billing.assertModuleEnabled(tenantId, 'payroll');
-    const existing = await this.runs.findOne({ where: { tenantId, period: dto.period } });
-    if (existing) throw new BadRequestException(`Payroll run for ${dto.period} already exists`);
 
-    const run = await this.runs.save(this.runs.create({
-      tenantId,
-      period: dto.period,
-      status: PayrollRunStatus.DRAFT,
-      processedAt: null,
-    }));
+    return this.dataSource.transaction(async (manager) => {
+      const runRepo = manager.getRepository(PayrollRun);
+      const structRepo = manager.getRepository(SalaryStructure);
+      const payslipRepo = manager.getRepository(Payslip);
 
-    const structures = await this.structures.find({ where: { tenantId } });
-    const slips = structures.map((s) => {
-      const base = Number(s.baseSalary);
-      const allowances = Number(s.allowances);
-      const deductions = Number(s.deductions);
-      const gross = base + allowances;
-      const net = gross - deductions;
-      return this.payslips.create({
+      const existing = await runRepo.findOne({ where: { tenantId, period: dto.period } });
+      if (existing) throw new BadRequestException(`Payroll run for ${dto.period} already exists`);
+
+      const run = await runRepo.save(runRepo.create({
         tenantId,
-        payrollRunId: run.id,
-        employeeId: s.employeeId,
-        grossPay: gross.toFixed(2),
-        totalDeductions: deductions.toFixed(2),
-        netPay: net.toFixed(2),
-        currency: s.currency,
+        period: dto.period,
+        status: PayrollRunStatus.DRAFT,
+        processedAt: null,
+      }));
+
+      const structures = await structRepo.find({ where: { tenantId } });
+      const slips = structures.map((s) => {
+        const base = toCents(s.baseSalary);
+        const allowances = toCents(s.allowances);
+        const deductions = toCents(s.deductions);
+        const gross = base + allowances;
+        const net = gross - deductions;
+        return payslipRepo.create({
+          tenantId,
+          payrollRunId: run.id,
+          employeeId: s.employeeId,
+          grossPay: fromCents(gross),
+          totalDeductions: fromCents(deductions),
+          netPay: fromCents(net),
+          currency: s.currency,
+        });
       });
+
+      if (slips.length > 0) {
+        await payslipRepo.save(slips);
+        run.status = PayrollRunStatus.PROCESSED;
+        run.processedAt = new Date();
+        await runRepo.save(run);
+      }
+
+      const savedSlips = await payslipRepo.find({ where: { tenantId, payrollRunId: run.id } });
+      return { ...run, payslips: savedSlips };
     });
-
-    if (slips.length > 0) {
-      await this.payslips.save(slips);
-      run.status = PayrollRunStatus.PROCESSED;
-      run.processedAt = new Date();
-      await this.runs.save(run);
-    }
-
-    return this.getRun(tenantId, run.id);
   }
 
   listRuns(tenantId: string) {

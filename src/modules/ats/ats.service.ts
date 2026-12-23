@@ -1,15 +1,15 @@
 ﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { Job } from './entities/job.entity';
 import { Application } from './entities/application.entity';
 import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { BillingService } from '../billing/billing.service';
-import { HrmsService } from '../hrms/hrms.service';
 import { PeopleService } from '../people/people.service';
-import { ApplicationStatus } from '../../common/enums';
+import { ApplicationStatus, EmploymentStatus } from '../../common/enums';
 import { HireApplicationDto } from './dto/hire-application.dto';
+import { Employee } from '../hrms/entities/employee.entity';
 
 @Injectable()
 export class AtsService {
@@ -17,8 +17,8 @@ export class AtsService {
     @InjectRepository(Job) private readonly jobs: Repository<Job>,
     @InjectRepository(Application) private readonly applications: Repository<Application>,
     private readonly billing: BillingService,
-    private readonly hrms: HrmsService,
     private readonly people: PeopleService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async createJob(tenantId: string, dto: CreateJobDto) {
@@ -75,29 +75,47 @@ export class AtsService {
     await this.billing.assertModuleEnabled(tenantId, 'ats');
     await this.billing.assertModuleEnabled(tenantId, 'hrms');
 
-    const application = await this.getApplication(tenantId, applicationId);
-    if (application.status === ApplicationStatus.HIRED) {
-      throw new BadRequestException('Application is already hired');
-    }
+    return this.dataSource.transaction(async (manager) => {
+      const appRepo = manager.getRepository(Application);
+      const jobRepo = manager.getRepository(Job);
+      const employeeRepo = manager.getRepository(Employee);
 
-    const job = await this.getJob(tenantId, application.jobId);
+      const application = await appRepo.findOne({ where: { id: applicationId, tenantId } });
+      if (!application) throw new NotFoundException('Application not found');
+      if (application.status === ApplicationStatus.HIRED) {
+        throw new BadRequestException('Application is already hired');
+      }
 
-    const employee = await this.hrms.createEmployee(tenantId, {
-      personId: application.personId,
-      employeeNumber: dto.employeeNumber,
-      departmentId: dto.departmentId,
-      title: dto.title ?? job.title,
-      hireDate: dto.hireDate,
-      baseSalary: dto.baseSalary,
+      const job = await jobRepo.findOne({ where: { id: application.jobId, tenantId } });
+      if (!job) throw new NotFoundException('Job not found');
+
+      const existingEmployee = await employeeRepo.findOne({ where: { tenantId, personId: application.personId } });
+      if (existingEmployee) {
+        throw new BadRequestException('This person is already an employee in this workspace');
+      }
+
+      const currentCount = await employeeRepo.count({ where: { tenantId } });
+      await this.billing.assertSeatAvailable(tenantId, currentCount);
+
+      const employee = await employeeRepo.save(employeeRepo.create({
+        tenantId,
+        personId: application.personId,
+        employeeNumber: dto.employeeNumber ?? null,
+        departmentId: dto.departmentId ?? null,
+        title: dto.title ?? job.title,
+        status: EmploymentStatus.ACTIVE,
+        hireDate: dto.hireDate ?? null,
+        baseSalary: dto.baseSalary ?? null,
+      }));
+
+      application.status = ApplicationStatus.HIRED;
+      await appRepo.save(application);
+
+      return {
+        message: 'Candidate hired and employee record created in People Ops.',
+        application,
+        employee,
+      };
     });
-
-    application.status = ApplicationStatus.HIRED;
-    await this.applications.save(application);
-
-    return {
-      message: 'Candidate hired and employee record created in People Ops.',
-      application,
-      employee,
-    };
   }
 }

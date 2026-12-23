@@ -119,7 +119,8 @@ Humenex is being shaped around the moments that matter most in the people lifecy
 
 ## Roadmap & docs
 
-- [End-to-End Plan](./docs/END_TO_END_PLAN.md) — vision, packaging, architecture, and phased roadmap
+- [Architecture review and BE/FE rebuild plan](./docs/ARCHITECTURE_REBUILD_PLAN.md) — current-state findings, target architecture, phased rebuild, and release gates
+- [End-to-End Plan](./docs/END_TO_END_PLAN.md) — vision, packaging, architecture, and product roadmap
 - [Agent Guide](./docs/AGENT_SKILLS.md) — instructions/skills for contributors and coding agents
 - [Contributing](./CONTRIBUTING.md) — how to contribute
 - [Security](./SECURITY.md) — reporting and security notes

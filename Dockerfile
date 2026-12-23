@@ -11,30 +11,17 @@ RUN npm ci --legacy-peer-deps
 COPY . .
 RUN npm run build
 
-# Step 2: Run the app
-FROM node:26-alpine
+# Step 2: Run the API with production dependencies only
+FROM node:26-alpine AS runtime
 
+ENV NODE_ENV=production
 WORKDIR /app
 COPY package*.json ./
+RUN npm ci --omit=dev --legacy-peer-deps
 
-#  Install *only production dependencies* for smaller image
-RUN npm ci --only=production --legacy-peer-deps
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/package.json ./package.json
 
-#  OCR language data baked into the image, so the first image upload of a fresh container
-#  doesn't download eng.traineddata from a CDN (needs outbound access, ~10 s).
-RUN npm install --no-save --legacy-peer-deps @tesseract.js-data/eng@1.0.0
-ENV OCR_LANG_PATH=/app/node_modules/@tesseract.js-data/eng/4.0.0_best_int
-
-#  Copy built files and any required runtime assets
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./package.json
-
-# Optional but good: copy env or assets if needed
-# COPY --from=builder /app/public ./public
-# COPY --from=builder /app/.env .env
-
-# Expose backend port
-EXPOSE 3200
-
-# Start NestJS app
-CMD ["node", "dist/main"]
+USER node
+EXPOSE 3000
+CMD ["node", "dist/main.js"]

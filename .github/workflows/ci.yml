@@ -28,9 +28,9 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci --include=dev --legacy-peer-deps
 
-      - name: Lint (advisory until ESLint is added to API dependencies)
+      - name: Lint (advisory until API lint tooling is declared)
         run: npm run lint
         continue-on-error: true
 
@@ -58,14 +58,24 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --include=dev
 
-      - name: Lint (advisory until existing lint errors are resolved)
+      - name: Lint (advisory while current lint findings are triaged)
         run: npm run lint
         continue-on-error: true
 
       - name: Build
         run: npm run build
+
+  image:
+    name: API Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build --pull --tag humenex-api:${{ github.sha }} .
 
   compose:
     name: Docker Compose validation

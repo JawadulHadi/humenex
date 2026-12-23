@@ -1,111 +1,121 @@
-﻿# Humenex — Unified Workforce OS
+﻿# Humenex
 
-Multi-tenant SaaS platform that unifies **HRMS + ATS + LMS + Payroll** on one shared person identity model.
+**The Unified Workforce OS.**  
+*One place where every people decision connects.*
 
-> **Name:** Humenex (*Human + Nexus*) — see [NAMING.md](./NAMING.md) for the naming convention.
+Humenex brings the entire employee journey into a single, living system — from the first “hello” to a hire, from day-one onboarding to growth, learning, and pay. Instead of scattered tools and broken handoffs, Humenex gives growing teams one source of truth for their people.
 
-## What’s included (current MVP foundation)
+> **Human + Nexus** — the nexus where people, work, and growth meet.
 
-- **Multi-tenant SaaS core**: tenant (organization) signup, users, JWT auth, RBAC roles
-- **Monetization-ready billing**: plan catalog (Free / Starter / Pro / Enterprise), subscription per tenant, plan gating per module
-- **Shared identity**: `Person` as the stable cross-module identity (candidate/employee/alumni/contractor)
-- **HRMS**: departments, employees, leave requests
-- **ATS**: jobs, applications
-- **LMS**: courses, enrollments
-- **Payroll**: salary structures, payroll runs, payslip generation
+---
 
-## Tech stack
+## Why Humenex
 
-- NestJS + TypeScript
-- PostgreSQL + TypeORM
-- JWT auth (`passport-jwt`)
-- Validation via `class-validator`
+Most teams run hiring, people ops, learning, and payroll in separate silos. Data gets copied, context gets lost, and simple workflows turn into manual work.
+
+Humenex is built differently:
+
+- **One identity, zero re-entry** — a single person profile flows across hiring, employment, learning, and pay.
+- **Workflows that hand off themselves** — an accepted offer can become an employee, an onboarding plan, a learning path, and a payroll-ready record.
+- **Built to grow with you** — start lean, unlock deeper capabilities as your team scales.
+- **Monetization-ready by design** — multi-tenant SaaS foundation with plans, subscriptions, and entitlement gating from day one.
+- **Clarity over clutter** — opinionated defaults, real signals, and one workspace for the whole team.
+
+## What’s inside
+
+| Space | What it powers |
+|---|---|
+| **People Hub** | A shared person identity across the full lifecycle (candidate → employee → alumni). |
+| **Hiring** | Roles, pipelines, applications, and decisions that flow into the team. |
+| **People Ops** | Teams, roles, attendance, leave, documents, and the day-to-day rhythm of work. |
+| **Learning** | Courses, enrollments, progress, and skills that grow with the role. |
+| **Pay** | Salary structures, pay runs, and payslips tied to real workforce data. |
+| **Workspace & Billing** | Tenant onboarding, access, roles, plans, and subscription control. |
+
+## Current foundation (built)
+
+- **Backend:** NestJS + TypeScript, PostgreSQL, TypeORM
+- **SaaS core:** multi-tenant workspaces, JWT auth, role-based access, plan catalog & subscriptions
+- **Entitlements:** plan-aware module gating (Free / Starter / Pro / Enterprise)
+- **Domain APIs:** people, hiring, people ops, learning, and pay — tenant-scoped CRUD vertical slices
+- **Dev-ready:** Dockerized Postgres, environment config, validated build
+
+**API base:** `http://localhost:3000/api`  
+**Health:** `GET /api/health`
 
 ## Quick start
 
-1. Start PostgreSQL (Docker):
-
 ```bash
-docker compose up -d
-```
-
-2. Configure env:
-
-```bash
-cp .env.example .env
-```
-
-3. Install and run:
-
-```bash
+docker compose up -d          # start PostgreSQL
+cp .env.example .env          # configure env (DB_*, JWT_SECRET)
 npm install
-npm run start:dev
+npm run start:dev             # http://localhost:3000/api
 ```
 
-API base: `http://localhost:3000/api`  
-Health check: `GET /api/health`
+> For local development, `DB_SYNCHRONIZE=true` is fine. For real environments, use migrations.
 
-## Environment variables
+## UI building plan (the best way forward)
 
-- `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
-- `DB_SYNCHRONIZE` (`true` for local dev only; use migrations in real environments)
-- `DB_SSL` (`true` for managed Postgres)
-- `JWT_SECRET`, `JWT_EXPIRES_IN`
-- `DEFAULT_PLAN` (default: `free`)
+The product deserves a UI that feels as unified as the system behind it. The recommended approach: **an API-first, modular web app** with role-based workspaces — not a pile of disconnected screens.
 
-## Monetization model (built-in)
+### Recommended frontend approach
 
-Plans are defined in `src/modules/billing/plans.catalog.ts`:
+- **Framework:** Next.js (App Router) + TypeScript — fast, SEO-friendly for public pages, and great for app-grade dashboards.
+- **UI system:** Tailwind CSS + shadcn/ui + Radix primitives — accessible, consistent, and easy to theme into a distinct Humenex brand.
+- **Data layer:** TanStack Query (server state) + lightweight client state (Zustand) — predictable, cache-friendly, real-time ready.
+- **Forms & validation:** React Hook Form + Zod (schemas shared/ mirrored with API DTOs).
+- **Tables & workflows:** TanStack Table for dense ops views (people, payroll, pipelines) with filters, saved views, and bulk actions.
+- **Charts:** Recharts/Visx for clean workforce insights.
+- **Auth:** JWT session handling with refresh flow, guarded routes, role-aware navigation.
+- **Quality:** Playwright (e2e) + component tests, Storybook for the design system.
 
-| Plan | Price (USD/mo) | Seat limit | Modules |
-|---|---:|---:|---|
-| Free | 0 | 5 | HRMS |
-| Starter | 49 | 25 | HRMS, ATS |
-| Pro | 199 | 100 | HRMS, ATS, LMS, Payroll |
-| Enterprise | Custom | Unlimited | All modules + enterprise features |
+### Experience structure (role-based, not module-based)
 
-### Key endpoints
+1. **Admin / Ops Console** — the command center: hiring pipelines, people directory, leave/attendance, learning, pay runs, billing & settings.
+2. **Manager Workspace** — approvals, team view, hiring feedback, skill coverage, and action queues.
+3. **Employee Self-Serve** — profile, leave, documents, learning, payslips, and growth in one calm view.
+4. **Career Site (public)** — tenant-branded jobs page and application flow that feeds directly into hiring.
+5. **Onboarding / Setup Wizard** — the monetization entry: create workspace → pick plan → invite team → first win in minutes.
 
-- `POST /api/auth/register` — creates tenant + owner user + subscription (onboarding / monetization entry)
-- `POST /api/auth/login`
-- `GET /api/auth/me` (Bearer token)
-- `GET /api/billing/plans` (public)
-- `GET /api/billing/subscription` (auth)
-- `POST /api/billing/change-plan` (owner/admin) — upgrade/downgrade (Stripe hook point)
+### UI principles
 
-### Module endpoints (auth required, tenant-scoped)
+- **One design system, many domains** — shared components, tokens, and patterns so Hiring feels like Pay feels like People.
+- **Task-first navigation** — “Hire”, “Run payroll”, “Approve leave” over deep menus.
+- **Dense where it should be, calm where it matters** — power tables for ops, clean surfaces for self-serve.
+- **Insight, not just data** — surface what needs action (pending approvals, payroll readiness, expiring certs).
+- **Responsive & accessible** — desktop-first for ops, mobile-ready for approvals/self-serve (PWA-ready later).
 
-- HRMS: `/api/hrms/departments`, `/api/hrms/employees`, `/api/hrms/leave-requests`
-- ATS: `/api/ats/jobs`, `/api/ats/applications`
-- LMS: `/api/lms/courses`, `/api/lms/enrollments`
-- Payroll: `/api/payroll/salary-structures`, `/api/payroll/runs`, `/api/payroll/payslips`
-- People: `/api/people`
+### Build sequence (UI)
 
-## Next build steps (recommended)
+1. **Design foundation:** brand tokens, layout shell, auth screens, app navigation.
+2. **Workspace onboarding:** signup → plan selection → workspace setup (the revenue path).
+3. **People Ops + Hiring first:** the core SMB wedge (directory, leave, jobs, pipeline).
+4. **Pay + Learning:** high-value Pro surfaces (pay runs, payslips, courses, progress).
+5. **Self-serve + career site:** employee portal and public hiring page.
+6. **Polish:** dashboards, notifications, saved views, dark mode, performance.
 
-- Stripe billing integration (checkout, webhooks, proration) on top of `BillingService.changePlan`
-- Role-based guards per endpoint (owner/admin/hr/recruiter/payroll/lnd/employee)
-- Tenant-aware middleware + row-level tenancy hardening
-- DB migrations (replace `synchronize` in non-dev)
-- ATS → HRMS hiring handoff (offer accepted -> create employee/person link)
-- Payroll tax/compliance rules engine and payslip PDF export
-- LMS skill matrix + role-based learning paths
-- Audit log, notifications, file/document storage
-- Frontend (admin + employee self-service portal)
+## Product direction
 
-## Repo docs
+Humenex is being shaped around the moments that matter most in the people lifecycle:
 
-- [END_TO_END_PLAN.md](./docs/END_TO_END_PLAN.md) - product vision, monetization, and roadmap
-- [AGENT_SKILLS.md](./docs/AGENT_SKILLS.md) - agent instructions/skills for this repo
-- [NAMING.md](./NAMING.md) - naming convention
-- [CONTRIBUTING.md](./CONTRIBUTING.md) - contribution guide
-- [SECURITY.md](./SECURITY.md) - security policy
-- [CHANGELOG.md](./CHANGELOG.md) - release notes
+- **Hire to onboard** — turn a “yes” into a ready employee, automatically.
+- **Time to pay** — let real attendance and leave flow into accurate pay.
+- **Role to growth** — connect skills and learning to where people are going next.
+- **One timeline** — see the full story of a person, with the right permissions.
 
-## Notes
+## Roadmap & docs
 
-- This repo was migrated from an Oracle DB scaffold to **PostgreSQL**.
-- For production, disable `DB_SYNCHRONIZE` and use migrations.
+- [End-to-End Plan](./docs/END_TO_END_PLAN.md) — vision, packaging, architecture, and phased roadmap
+- [Agent Guide](./docs/AGENT_SKILLS.md) — instructions/skills for contributors and coding agents
+- [Contributing](./CONTRIBUTING.md) — how to contribute
+- [Security](./SECURITY.md) — reporting and security notes
+- [Changelog](./CHANGELOG.md) — releases
 
+## Status
 
+**v0.1.0 foundation** — core platform, tenancy, billing, and domain APIs are in place. The next leap is the UI and the flagship hire-to-onboard flow.
 
+---
+
+Built with care for teams who believe people systems should feel connected.  
+**Humenex** — where work comes together.

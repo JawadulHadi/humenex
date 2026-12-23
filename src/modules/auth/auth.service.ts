@@ -2,7 +2,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, LessThan, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { User } from './user.entity';
@@ -20,6 +20,8 @@ export interface AuthTokenResponse {
   user: { id: string; email: string; firstName: string; lastName: string; role: UserRole; tenantId: string };
   tenant: { id: string; name: string; slug: string; planCode: PlanCode };
 }
+
+const ROTATION_GRACE_MS = 30_000;
 
 @Injectable()
 export class AuthService {
@@ -104,6 +106,7 @@ export class AuthService {
 
     const tenant = await this.dataSource.getRepository(Tenant).findOne({ where: { id: user.tenantId } });
     if (!tenant) throw new UnauthorizedException('Workspace not found');
+    await this.cleanupTokens(user.id).catch(() => undefined);
     return this.buildTokenResponse(user, tenant);
   }
 
@@ -111,19 +114,30 @@ export class AuthService {
     const tokenHash = this.hashToken(refreshToken);
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(RefreshToken);
+      const now = new Date();
+
+      // Atomic consume: only an unrevoked, unexpired token can be rotated.
       const updated = await repo.createQueryBuilder()
         .update(RefreshToken)
-        .set({ revokedAt: new Date() })
+        .set({ revokedAt: now })
         .where('tokenHash = :tokenHash', { tokenHash })
         .andWhere('"revokedAt" IS NULL')
-        .andWhere('"expiresAt" > :now', { now: new Date() })
+        .andWhere('"expiresAt" > :now', { now })
         .returning(['userId', 'tenantId'])
         .execute();
 
-      if (updated.affected !== 1) {
-        throw new UnauthorizedException('Invalid or expired refresh token');
+      let row = (updated.raw?.[0] as { userId: string; tenantId: string } | undefined);
+
+      // Grace window for lost-response retries: if token was just rotated, allow a retry.
+      if (!row) {
+        const existing = await repo.findOne({ where: { tokenHash } });
+        const recentlyRevoked = existing?.revokedAt && (now.getTime() - existing.revokedAt.getTime()) <= ROTATION_GRACE_MS;
+        if (!existing || !recentlyRevoked || existing.expiresAt.getTime() <= now.getTime()) {
+          throw new UnauthorizedException('Invalid or expired refresh token');
+        }
+        row = { userId: existing.userId, tenantId: existing.tenantId };
       }
-      const row = updated.raw[0] as { userId: string; tenantId: string };
+
       const user = await manager.getRepository(User).findOne({ where: { id: row.userId, tenantId: row.tenantId } });
       if (!user || !user.isActive) throw new UnauthorizedException('Invalid session');
       const tenant = await manager.getRepository(Tenant).findOne({ where: { id: row.tenantId } });
@@ -194,6 +208,17 @@ export class AuthService {
     }));
 
     return { accessToken, refreshToken };
+  }
+
+  private async cleanupTokens(userId: string): Promise<void> {
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    await this.refreshTokens.delete({ userId, expiresAt: LessThan(new Date()) });
+    await this.refreshTokens.createQueryBuilder()
+      .delete()
+      .where('"userId" = :userId', { userId })
+      .andWhere('"revokedAt" IS NOT NULL')
+      .andWhere('"revokedAt" < :cutoff', { cutoff })
+      .execute();
   }
 
   private hashToken(token: string): string {

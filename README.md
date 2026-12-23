@@ -47,11 +47,22 @@ Humenex is built differently:
 
 ## Quick start
 
+### Backend (API)
+
 ```bash
 docker compose up -d          # start PostgreSQL
 cp .env.example .env          # configure env (DB_*, JWT_SECRET)
 npm install
 npm run start:dev             # http://localhost:3000/api
+```
+
+### Frontend (Web)
+
+```bash
+cd web
+cp .env.example .env.local     # NEXT_PUBLIC_API_URL=http://localhost:3000/api
+npm install
+npm run dev                    # http://localhost:3001 (or 3000 if API runs elsewhere)
 ```
 
 > For local development, `DB_SYNCHRONIZE=true` is fine. For real environments, use migrations.

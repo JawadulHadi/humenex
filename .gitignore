@@ -3,3 +3,8 @@ dist/
 .env
 .DS_Store
 *.log
+
+.next/
+web/.next/
+web/.env.local
+

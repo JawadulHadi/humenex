@@ -205,7 +205,7 @@ src/
 - HRMS: employees/departments, leave types/balances/approvals, basic attendance, documents.
 - ATS: jobs, pipeline stages, applications, offerâ†’hire handoff into HRMS.
 - Billing: Stripe Checkout/Portal/webhooks, seat counting, trial, plan enforcement.
-- Frontend: admin console (auth, dashboard, HRMS, ATS) + basic settings/billing page.
+- [~] Frontend: admin console (auth, dashboard, HRMS, ATS) + basic settings/billing page (initial web/ app scaffolded and wired to API).
 - **Outcome:** a paying SMB can hire and manage employees in one product.
 
 ### Phase 2 â€” Pro suite (Payroll + LMS) (4â€“6 weeks)
@@ -250,7 +250,7 @@ src/
 3. Stripe Checkout + webhook-driven subscription state (source of truth = webhook).
 4. [x] Enforce seat limits + per-endpoint RBAC by role (initial).
 5. Build the **Offer-accepted â†’ Hire â†’ Onboarding** cross-module flow (the flagship demo).
-6. Ship a minimal Next.js admin console for register/login + HRMS/ATS CRUD.
+6. [~] Ship a minimal Next.js admin console for register/login + HRMS/ATS CRUD (initial version built in web/).
 
 ---
 
@@ -263,5 +263,6 @@ src/
 ---
 
 **Owner notes:** keep the "one Person identity + lifecycle automation" as the north star. Every feature should either (a) reduce re-entry across modules, (b) automate a handoff, or (c) strengthen the paid upgrade path. This is how Humenex stays unified *and* monetizable.
+
 
 

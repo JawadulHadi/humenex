@@ -22,9 +22,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setSession(res.accessToken, res.refreshToken);
-      localStorage.setItem("humenex_user", JSON.stringify(res.user));
-      localStorage.setItem("humenex_tenant", JSON.stringify(res.tenant));
+      setSession(res.accessToken, undefined, res.user, res.tenant);
       router.push("/app");
     } catch (err: any) {
       setError(err.message || "Could not sign in");

@@ -32,8 +32,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   async function onLogout() {
-    await logout();
-    router.push("/login");
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+    }
   }
 
   return (

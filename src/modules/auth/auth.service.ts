@@ -2,7 +2,7 @@
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { DataSource, EntityManager, LessThan, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
 import { User } from './user.entity';
@@ -14,14 +14,13 @@ import { Subscription } from '../billing/subscription.entity';
 import { PlanCode, SubscriptionStatus, TenantStatus, UserRole } from '../../common/enums';
 import { PLAN_CATALOG } from '../billing/plans.catalog';
 
-export interface AuthTokenResponse {
+export interface AuthSession {
   accessToken: string;
   refreshToken: string;
   user: { id: string; email: string; firstName: string; lastName: string; role: UserRole; tenantId: string };
   tenant: { id: string; name: string; slug: string; planCode: PlanCode };
 }
-
-const ROTATION_GRACE_MS = 30_000;
+export type AuthTokenResponse = Omit<AuthSession, 'refreshToken'>;
 
 @Injectable()
 export class AuthService {
@@ -33,7 +32,7 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<AuthTokenResponse> {
+  async register(dto: RegisterDto): Promise<AuthSession> {
     const email = dto.email.toLowerCase().trim();
 
     const result = await this.dataSource.transaction(async (manager) => {
@@ -96,7 +95,7 @@ export class AuthService {
     };
   }
 
-  async login(dto: LoginDto): Promise<AuthTokenResponse> {
+  async login(dto: LoginDto): Promise<AuthSession> {
     const email = dto.email.toLowerCase().trim();
     const user = await this.users.findOne({ where: { email } });
     if (!user || !user.isActive) throw new UnauthorizedException('Invalid credentials');
@@ -110,13 +109,13 @@ export class AuthService {
     return this.buildTokenResponse(user, tenant);
   }
 
-  async refresh(refreshToken: string): Promise<AuthTokenResponse> {
+  async refresh(refreshToken: string): Promise<AuthSession> {
     const tokenHash = this.hashToken(refreshToken);
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(RefreshToken);
       const now = new Date();
 
-      // Atomic consume: only an unrevoked, unexpired token can be rotated.
+      // Atomic consume: only an unrevoked, unexpired token can be rotated once.
       const updated = await repo.createQueryBuilder()
         .update(RefreshToken)
         .set({ revokedAt: now })
@@ -126,16 +125,9 @@ export class AuthService {
         .returning(['userId', 'tenantId'])
         .execute();
 
-      let row = (updated.raw?.[0] as { userId: string; tenantId: string } | undefined);
-
-      // Grace window for lost-response retries: if token was just rotated, allow a retry.
+      const row = (updated.raw?.[0] as { userId: string; tenantId: string } | undefined);
       if (!row) {
-        const existing = await repo.findOne({ where: { tokenHash } });
-        const recentlyRevoked = existing?.revokedAt && (now.getTime() - existing.revokedAt.getTime()) <= ROTATION_GRACE_MS;
-        if (!existing || !recentlyRevoked || existing.expiresAt.getTime() <= now.getTime()) {
-          throw new UnauthorizedException('Invalid or expired refresh token');
-        }
-        row = { userId: existing.userId, tenantId: existing.tenantId };
+        throw new UnauthorizedException('Invalid or expired refresh token');
       }
 
       const user = await manager.getRepository(User).findOne({ where: { id: row.userId, tenantId: row.tenantId } });
@@ -155,16 +147,21 @@ export class AuthService {
 
   async logout(refreshToken: string): Promise<{ success: boolean }> {
     const tokenHash = this.hashToken(refreshToken);
+    const existing = await this.refreshTokens.findOne({ where: { tokenHash } });
+    if (!existing) return { success: true };
+
+    // Revoke all active refresh tokens for this user to prevent a concurrent refresh successor surviving logout.
     await this.refreshTokens.createQueryBuilder()
       .update(RefreshToken)
       .set({ revokedAt: new Date() })
-      .where('tokenHash = :tokenHash', { tokenHash })
+      .where('"userId" = :userId', { userId: existing.userId })
+      .andWhere('"tenantId" = :tenantId', { tenantId: existing.tenantId })
       .andWhere('"revokedAt" IS NULL')
       .execute();
     return { success: true };
   }
 
-  async getMe(userId: string): Promise<Omit<AuthTokenResponse, 'accessToken' | 'refreshToken'>> {
+  async getMe(userId: string): Promise<Omit<AuthSession, 'accessToken' | 'refreshToken'>> {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
     const tenant = await this.dataSource.getRepository(Tenant).findOne({ where: { id: user.tenantId } });
@@ -175,7 +172,7 @@ export class AuthService {
     };
   }
 
-  private async buildTokenResponse(user: User, tenant: { id: string; name: string; slug: string; planCode: PlanCode }): Promise<AuthTokenResponse> {
+  private async buildTokenResponse(user: User, tenant: { id: string; name: string; slug: string; planCode: PlanCode }): Promise<AuthSession> {
     const session = await this.issueSession(user);
     return {
       accessToken: session.accessToken,
@@ -194,8 +191,7 @@ export class AuthService {
 
     const refreshToken = randomBytes(48).toString('hex');
     const tokenHash = this.hashToken(refreshToken);
-    const daysRaw = this.config.get<string>('REFRESH_TOKEN_DAYS');
-    const days = Number.isFinite(Number(daysRaw)) && Number(daysRaw) > 0 ? Number(daysRaw) : 30;
+    const days = this.refreshDays();
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + days);
 
@@ -210,14 +206,18 @@ export class AuthService {
     return { accessToken, refreshToken };
   }
 
+  refreshDays(): number {
+    const daysRaw = this.config.get<string>('REFRESH_TOKEN_DAYS');
+    const n = Number(daysRaw);
+    return Number.isFinite(n) && n > 0 ? n : 30;
+  }
+
   private async cleanupTokens(userId: string): Promise<void> {
     const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    await this.refreshTokens.delete({ userId, expiresAt: LessThan(new Date()) });
     await this.refreshTokens.createQueryBuilder()
       .delete()
       .where('"userId" = :userId', { userId })
-      .andWhere('"revokedAt" IS NOT NULL')
-      .andWhere('"revokedAt" < :cutoff', { cutoff })
+      .andWhere('("expiresAt" < :now OR ("revokedAt" IS NOT NULL AND "revokedAt" < :cutoff))', { now: new Date(), cutoff })
       .execute();
   }
 

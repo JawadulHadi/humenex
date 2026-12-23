@@ -12,7 +12,7 @@ export function setSession(accessToken: string, _refreshToken?: string, user?: u
   if (typeof window === 'undefined') return;
   sessionVersion += 1;
   localStorage.setItem('humenex_token', accessToken);
-  // refresh token is stored in HttpOnly cookie by the API; do not persist it in localStorage
+  // refresh token is stored in HttpOnly cookie by the API; never persist it in localStorage
   if (user) localStorage.setItem('humenex_user', JSON.stringify(user));
   if (tenant) localStorage.setItem('humenex_tenant', JSON.stringify(tenant));
 }
@@ -25,9 +25,10 @@ export function clearSession() {
   localStorage.removeItem('humenex_tenant');
 }
 
-let refreshPromise: Promise<string | null> | null = null;
+type RefreshResult = { status: 'ok'; token: string } | { status: 'unauthorized' } | { status: 'stale' } | { status: 'transient' };
+let refreshPromise: Promise<RefreshResult> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(): Promise<RefreshResult> {
   if (!refreshPromise) {
     const startedVersion = sessionVersion;
     const hadToken = !!getToken();
@@ -40,19 +41,21 @@ async function refreshAccessToken(): Promise<string | null> {
           body: JSON.stringify({}),
         });
         if (res.status === 401 || res.status === 403) {
-          return null;
+          return { status: 'unauthorized' };
         }
         if (!res.ok) {
-          throw new Error('refresh-failed-transient');
+          return { status: 'transient' };
         }
         const data = await res.json().catch(() => null);
         if (data?.accessToken) {
-          // Do not restore a session that was cleared/logged out while refresh was in flight.
-          if (sessionVersion !== startedVersion || (!hadToken && !getToken())) return null;
+          // Do not restore a session that was cleared/logged out or replaced while refresh was in flight.
+          if (sessionVersion !== startedVersion || (!hadToken && !getToken())) return { status: 'stale' };
           setSession(data.accessToken, undefined, data.user, data.tenant);
-          return data.accessToken as string;
+          return { status: 'ok', token: data.accessToken as string };
         }
-        return null;
+        return { status: 'unauthorized' };
+      } catch {
+        return { status: 'transient' };
       } finally {
         refreshPromise = null;
       }
@@ -75,14 +78,13 @@ export async function api<T>(path: string, options: RequestInit = {}, retry = tr
 
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: 'include' });
   if (res.status === 401 && retry && shouldAttemptRefresh(path)) {
-    try {
-      const next = await refreshAccessToken();
-      if (next) return api<T>(path, options, false);
+    const result = await refreshAccessToken();
+    if (result.status === 'ok') return api<T>(path, options, false);
+    if (result.status === 'unauthorized') {
       clearSession();
       if (typeof window !== 'undefined') window.location.href = '/login';
-    } catch {
-      // transient refresh error - keep session, let caller see original error
     }
+    // stale/transient: don't clear current session
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

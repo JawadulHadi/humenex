@@ -1,4 +1,4 @@
-﻿import 'reflect-metadata';
+import 'reflect-metadata';
 
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
@@ -14,6 +14,9 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api');
   app.use(helmet());
   app.use(cookieParser());
+  if ((process.env.TRUST_PROXY ?? '').toLowerCase() === 'true' || process.env.TRUST_PROXY === '1') {
+    (app.getHttpAdapter().getInstance() as any).set('trust proxy', 1);
+  }
   const origins = (process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:3001')
     .split(',')
     .map((s) => s.trim())

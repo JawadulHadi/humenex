@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Post, Req, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -9,14 +9,15 @@ import { CurrentUser, AuthUser } from '../../common/decorators/current-user.deco
 
 const COOKIE_NAME = 'humenex_refresh_token';
 
-function cookieOptions() {
-  const secure = process.env.NODE_ENV === 'production';
+function cookieOptions(days: number) {
+  const secure = process.env.NODE_ENV === 'production' || process.env.COOKIE_SECURE === 'true';
+  const sameSite = (process.env.COOKIE_SAMESITE as 'lax' | 'strict' | 'none' | undefined) ?? 'lax';
   return {
     httpOnly: true,
-    secure,
-    sameSite: 'lax' as const,
+    secure: sameSite === 'none' ? true : secure,
+    sameSite,
     path: '/api/auth',
-    maxAge: Number(process.env.REFRESH_TOKEN_DAYS ?? 30) * 24 * 60 * 60 * 1000,
+    maxAge: days * 24 * 60 * 60 * 1000,
   };
 }
 
@@ -27,33 +28,39 @@ export class AuthController {
   @Post('register')
   async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.register(dto);
-    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions());
-    return result;
+    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions(this.auth.refreshDays()));
+    const { refreshToken: _rt, ...body } = result;
+    return body;
   }
 
   @Post('login')
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.auth.login(dto);
-    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions());
-    return result;
+    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions(this.auth.refreshDays()));
+    const { refreshToken: _rt, ...body } = result;
+    return body;
   }
 
   @Post('refresh')
   async refresh(@Body() dto: RefreshTokenDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = dto.refreshToken || (req.cookies?.[COOKIE_NAME] as string);
-    if (!token) { res.status(401); return { success: false, message: 'Refresh token required' }; }
+    if (!token) {
+      throw new UnauthorizedException('Refresh token required');
+    }
     const result = await this.auth.refresh(token);
-    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions());
-    return result;
+    res.cookie(COOKIE_NAME, result.refreshToken, cookieOptions(this.auth.refreshDays()));
+    const { refreshToken: _rt, ...body } = result;
+    return body;
   }
 
   @Post('logout')
   async logout(@Body() dto: RefreshTokenDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = dto.refreshToken || (req.cookies?.[COOKIE_NAME] as string);
-    if (!token) { res.clearCookie(COOKIE_NAME, { path: '/api/auth' }); return { success: true }; }
-    const result = await this.auth.logout(token);
+    if (token) {
+      await this.auth.logout(token);
+    }
     res.clearCookie(COOKIE_NAME, { path: '/api/auth' });
-    return result;
+    return { success: true };
   }
 
   @UseGuards(JwtAuthGuard)

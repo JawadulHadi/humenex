@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, setToken } from "@/lib/api";
+import { api, setSession } from '@/lib/api';
 import type { AuthResponse } from "@/lib/types";
 
 export default function LoginPage() {
@@ -22,7 +22,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setToken(res.accessToken);
+      setSession(res.accessToken, res.refreshToken);
       localStorage.setItem("humenex_user", JSON.stringify(res.user));
       localStorage.setItem("humenex_tenant", JSON.stringify(res.tenant));
       router.push("/app");
@@ -63,3 +63,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

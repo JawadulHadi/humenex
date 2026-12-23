@@ -1,9 +1,12 @@
 ﻿import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
-import { DataSource, Repository } from 'typeorm';
+import { ConfigService } from '@nestjs/config';
+import { DataSource, Repository, IsNull } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import { createHash, randomBytes } from 'crypto';
 import { User } from './user.entity';
+import { RefreshToken } from './refresh-token.entity';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { Tenant } from '../tenants/tenant.entity';
@@ -13,29 +16,19 @@ import { PLAN_CATALOG } from '../billing/plans.catalog';
 
 export interface AuthTokenResponse {
   accessToken: string;
-  user: {
-    id: string;
-    email: string;
-    firstName: string;
-    lastName: string;
-    role: UserRole;
-    tenantId: string;
-  };
-  tenant: {
-    id: string;
-    name: string;
-    slug: string;
-    planCode: PlanCode;
-  };
+  refreshToken: string;
+  user: { id: string; email: string; firstName: string; lastName: string; role: UserRole; tenantId: string };
+  tenant: { id: string; name: string; slug: string; planCode: PlanCode };
 }
 
 @Injectable()
 export class AuthService {
   constructor(
-    @InjectRepository(User)
-    private readonly users: Repository<User>,
+    @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(RefreshToken) private readonly refreshTokens: Repository<RefreshToken>,
     private readonly dataSource: DataSource,
     private readonly jwt: JwtService,
+    private readonly config: ConfigService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthTokenResponse> {
@@ -108,7 +101,35 @@ export class AuthService {
     return this.buildTokenResponse(user, tenant);
   }
 
-  async getMe(userId: string): Promise<Omit<AuthTokenResponse, 'accessToken'>> {
+  async refresh(refreshToken: string): Promise<AuthTokenResponse> {
+    const tokenHash = this.hashToken(refreshToken);
+    const record = await this.refreshTokens.findOne({ where: { tokenHash, revokedAt: IsNull() } });
+    if (!record || record.expiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    record.revokedAt = new Date();
+    await this.refreshTokens.save(record);
+
+    const user = await this.users.findOne({ where: { id: record.userId } });
+    if (!user || !user.isActive) throw new UnauthorizedException('Invalid session');
+    const tenant = await this.dataSource.getRepository(Tenant).findOne({ where: { id: user.tenantId } });
+    if (!tenant) throw new UnauthorizedException('Workspace not found');
+
+    return this.buildTokenResponse(user, tenant);
+  }
+
+  async logout(refreshToken: string): Promise<{ success: boolean }> {
+    const tokenHash = this.hashToken(refreshToken);
+    const record = await this.refreshTokens.findOne({ where: { tokenHash, revokedAt: IsNull() } });
+    if (record) {
+      record.revokedAt = new Date();
+      await this.refreshTokens.save(record);
+    }
+    return { success: true };
+  }
+
+  async getMe(userId: string): Promise<Omit<AuthTokenResponse, 'accessToken' | 'refreshToken'>> {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user) throw new UnauthorizedException();
     const tenant = await this.dataSource.getRepository(Tenant).findOne({ where: { id: user.tenantId } });
@@ -119,18 +140,36 @@ export class AuthService {
     };
   }
 
-  private buildTokenResponse(user: User, tenant: { id: string; name: string; slug: string; planCode: PlanCode }): AuthTokenResponse {
-    const payload = {
-      sub: user.id,
+  private async buildTokenResponse(user: User, tenant: { id: string; name: string; slug: string; planCode: PlanCode }): Promise<AuthTokenResponse> {
+    const payload = { sub: user.id, tenantId: user.tenantId, email: user.email, role: user.role };
+    const accessToken = this.jwt.sign(payload, {
+      expiresIn: this.config.get<string>('JWT_EXPIRES_IN') ?? '15m',
+    });
+
+    const refreshToken = randomBytes(48).toString('hex');
+    const tokenHash = this.hashToken(refreshToken);
+    const days = Number(this.config.get<string>('REFRESH_TOKEN_DAYS') ?? 30);
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + days);
+
+    await this.refreshTokens.save(this.refreshTokens.create({
+      userId: user.id,
       tenantId: user.tenantId,
-      email: user.email,
-      role: user.role,
-    };
+      tokenHash,
+      expiresAt,
+      revokedAt: null,
+    }));
+
     return {
-      accessToken: this.jwt.sign(payload),
+      accessToken,
+      refreshToken,
       user: this.safeUser(user),
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, planCode: tenant.planCode },
     };
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   private safeUser(user: User) {

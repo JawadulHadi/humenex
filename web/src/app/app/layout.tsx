@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Briefcase, GraduationCap, Wallet, CreditCard, LogOut, Menu } from "lucide-react";
-import { clearToken, getToken } from "@/lib/api";
+import { clearSession, getToken } from "@/lib/api";
 
 const nav = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
@@ -32,7 +32,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   function logout() {
-    clearToken();
+    clearSession();
     localStorage.removeItem("humenex_user");
     localStorage.removeItem("humenex_tenant");
     router.push("/login");
@@ -89,3 +89,4 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+

@@ -53,6 +53,7 @@ Humenex is built differently:
 docker compose up -d          # start PostgreSQL
 cp .env.example .env          # configure env (DB_*, JWT_SECRET)
 npm install
+npm run migration:run         # apply DB migrations
 npm run start:dev             # http://localhost:3000/api
 ```
 

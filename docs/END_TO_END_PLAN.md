@@ -196,7 +196,7 @@ src/
 ## 6) Phased delivery plan (end-to-end)
 
 ### Phase 0 â€” Foundation hardening (1â€“2 weeks) âœ…/next
-- [x] Postgres + Swagger/OpenAPI + global error/validation format. [ ] Migrations; seed/demo data.
+- [x] Postgres + Swagger/OpenAPI + global error/validation format. [x] Initial TypeORM migration + scripts. [ ] Seed/demo data.
 - Auth hardening: refresh tokens, password reset, email verify, rate limiting.
 - [x] RBAC guards on core module controllers + seat-limit enforcement. [ ] Pagination/filtering on all list endpoints; audit log base.
 - CI (lint/test/build), Dockerized dev, config validation.
@@ -245,7 +245,7 @@ src/
 
 ## 9) Immediate next actions (recommended sprint)
 
-1. [~] Add DB migrations + Swagger + global pagination/error handling (Swagger + error envelope done; migrations/pagination pending).
+1. [~] Add DB migrations + Swagger + global pagination/error handling (Swagger + error envelope + initial migration done; pagination rollout pending).
 2. Implement refresh tokens + password reset + invite-user-to-tenant.
 3. Stripe Checkout + webhook-driven subscription state (source of truth = webhook).
 4. [x] Enforce seat limits + per-endpoint RBAC by role (initial).
@@ -263,6 +263,7 @@ src/
 ---
 
 **Owner notes:** keep the "one Person identity + lifecycle automation" as the north star. Every feature should either (a) reduce re-entry across modules, (b) automate a handoff, or (c) strengthen the paid upgrade path. This is how Humenex stays unified *and* monetizable.
+
 
 
 

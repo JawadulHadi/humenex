@@ -29,6 +29,7 @@ Instructions for AI coding agents working in this repository. Read this before m
 2. For new endpoints: add DTO validation, guard with `JwtAuthGuard`, scope by `tenantId`, and gate by plan when the feature is module-specific.
 3. For schema/entity changes: keep TypeORM entities in sync; prefer migrations over `synchronize` outside dev.
 4. Build check: `npm run build` must pass.
+5. **Delivery rule (required):** never push directly to `main`. Create a branch, open a PR, pass CI, then merge via PR.
 
 ## Commands
 

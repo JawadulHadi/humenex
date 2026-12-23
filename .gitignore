@@ -8,3 +8,6 @@ dist/
 web/.next/
 web/.env.local
 
+
+*.tsbuildinfo
+

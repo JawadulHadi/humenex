@@ -276,7 +276,7 @@ sequenceDiagram
 | Transactional registration | Done | Register now creates tenant+subscription+owner user in one DB transaction. |
 | Transactional hire flow | In progress | Move employee creation + application status update into a single transaction. |
 | Transactional/idempotent payroll run | In progress | Add transaction + unique period guard + safer calculation path. |
-| Auth hardening (refresh/cookie/BFF/CSRF) | Planned | Next security slice. |
+| Auth hardening (refresh/cookie/BFF/CSRF) | In progress | Refresh tokens + Next.js BFF route handlers with HttpOnly cookies implemented; CSRF/origin hardening and session revocation still needed. |
 | Integration tests (tenant isolation, rollback) | Planned | Add after transactional service refactor. |
 
 ## 7. Security and tenancy rules (must hold)
@@ -294,4 +294,4 @@ sequenceDiagram
 2. Add refresh-token/session model (DB table + migration) and cookie/BFF auth path.
 3. Add integration tests for cross-tenant denial and transaction rollback.
 4. Harden schema with composite tenant FKs/uniques for memberships and owned relations.
-5. Rebuild frontend auth to server-validated session/BFF (remove localStorage token boundary).
+5. Continue frontend auth hardening: server-validated session/BFF is in place (no localStorage token boundary); add CSRF/origin protections, stronger session lifecycle, and server-side route guards.

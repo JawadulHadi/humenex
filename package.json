@@ -20,6 +20,7 @@
     "start:prod": "node dist/main.js",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "jest --passWithNoTests",
+    "test:integration": "jest --config jest.integration.config.js --runInBand",
     "typeorm": "ts-node --transpile-only ./node_modules/typeorm/cli.js",
     "migration:run": "ts-node --transpile-only ./node_modules/typeorm/cli.js migration:run -d src/database/data-source.ts",
     "migration:revert": "ts-node --transpile-only ./node_modules/typeorm/cli.js migration:revert -d src/database/data-source.ts",

@@ -113,7 +113,7 @@ These are logical module names; preserve existing API paths during migration or 
 - Remove `--passWithNoTests` as a permanent masking mechanism; add at least smoke/unit tests and require the intended suites.
 - [x] Add the correctly named `.dockerignore`, remove unused OCR installation after checking source references, align API image port, and add API image build plus Compose config to CI.
 - [ ] Replace peer bypass after dependency alignment; add API lint tooling and reduce frontend lint findings; add tests instead of relying on an empty-suite allowance.
-- Gate: clean checkout can install, lint, test, build, and build the API image from CI without manual state.
+- Gate: clean checkout can install, lint, test, build, and build the API image from CI without manual state. PostgreSQL integration job runs migrations + integration tests in GitHub Actions.
 
 ### Phase 1 — security and data foundation
 
@@ -153,7 +153,7 @@ These are logical module names; preserve existing API paths during migration or 
 2. Add typed API error/response shapes and normalize web errors without swallowing failures.
 3. Create tests for cross-tenant access denial, registration rollback, ATS hire rollback/idempotency, seat-limit concurrency, and payroll decimal rounding.
 4. Define the membership/session and tenant-aware database migration design before implementing the cookie/BFF change.
-5. Replace frontend storage-based auth guard and then rebuild features incrementally against stable API contracts.
+5. [In progress] Replace frontend storage-based auth guard with BFF/cookie session (initial Next.js BFF added) and then rebuild features incrementally against stable API contracts.
 6. Add production Dockerfiles for API and web, adjust Compose, and extend CI to build and smoke-test both services.
 
 ## 6. Documentation and decision records

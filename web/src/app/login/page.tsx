@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, setSession } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { AuthResponse } from "@/lib/types";
 
 export default function LoginPage() {
@@ -18,16 +18,15 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const res = await api<AuthResponse>("/auth/login", {
+      await api<AuthResponse>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setSession(res.accessToken, res.refreshToken);
-      localStorage.setItem("humenex_user", JSON.stringify(res.user));
-      localStorage.setItem("humenex_tenant", JSON.stringify(res.tenant));
       router.push("/app");
-    } catch (err: any) {
-      setError(err.message || "Could not sign in");
+      router.refresh();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Could not sign in";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -63,4 +62,3 @@ export default function LoginPage() {
     </main>
   );
 }
-

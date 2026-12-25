@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Briefcase, GraduationCap, Wallet, CreditCard, LogOut, Menu } from "lucide-react";
-import { clearSession, getToken } from "@/lib/api";
+import { getSession, logout as logoutSession } from "@/lib/api";
+import type { Session } from "@/lib/types";
 
 const nav = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
@@ -18,24 +19,40 @@ const nav = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [tenant, setTenant] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) { router.replace("/login"); return; }
-    const u = localStorage.getItem("humenex_user");
-    const t = localStorage.getItem("humenex_tenant");
-    if (u) setUser(JSON.parse(u));
-    if (t) setTenant(JSON.parse(t));
+    let mounted = true;
+    (async () => {
+      const s = await getSession();
+      if (!mounted) return;
+      if (!s) {
+        router.replace("/login");
+        return;
+      }
+      setSession(s);
+      setLoading(false);
+    })();
+    return () => { mounted = false; };
   }, [router]);
 
-  function logout() {
-    clearSession();
-    localStorage.removeItem("humenex_user");
-    localStorage.removeItem("humenex_tenant");
+  async function logout() {
+    await logoutSession();
     router.push("/login");
+    router.refresh();
+  }
+
+  const user = session?.user;
+  const tenant = session?.tenant;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center text-[var(--muted)]">
+        Loading workspace...
+      </div>
+    );
   }
 
   return (
@@ -89,4 +106,3 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

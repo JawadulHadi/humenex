@@ -147,6 +147,7 @@ export class PayrollService {
   }
 
   async getPayslip(tenantId: string, id: string) {
+    await this.billing.assertModuleEnabled(tenantId, 'payroll');
     const slip = await this.payslips.findOne({ where: { id, tenantId } });
     if (!slip) throw new NotFoundException('Payslip not found');
     return slip;

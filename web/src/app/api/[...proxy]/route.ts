@@ -1,3 +1,7 @@
+/**
+ * Generic BFF proxy route. Forwards browser API requests to NestJS with cookie-based auth.
+ * Applies same-origin checks and transparent access-token refresh on 401.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 import { assertSameOrigin, clearAuthCookies, jsonResponse, proxyToUpstream, refreshSession, setAuthCookies } from '@/lib/server/bff';
 

@@ -1,6 +1,10 @@
 ﻿import { Controller, Get } from '@nestjs/common';
 
 @Controller()
+/**
+ * AppController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class AppController {
   @Get('health')
   health() {

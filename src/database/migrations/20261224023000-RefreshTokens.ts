@@ -1,5 +1,9 @@
 ﻿import { MigrationInterface, QueryRunner } from "typeorm";
 
+/**
+ * RefreshTokens20261224023000 for the Humenex API.
+ * Handles tenant-scoped business logic within the modular monolith.
+ */
 export class RefreshTokens20261224023000 implements MigrationInterface {
   name = 'RefreshTokens20261224023000'
 

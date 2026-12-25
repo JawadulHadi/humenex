@@ -3,6 +3,10 @@ import { BaseEntity } from '../../../common/base.entity';
 import { CourseStatus } from '../../../common/enums';
 
 @Entity('courses')
+/**
+ * Course database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Course extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

@@ -11,4 +11,8 @@ import { BillingController } from './billing.controller';
   providers: [BillingService],
   exports: [BillingService],
 })
+/**
+ * BillingModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class BillingModule {}

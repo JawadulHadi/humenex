@@ -3,6 +3,10 @@ import { BaseEntity } from '../../../common/base.entity';
 import { JobStatus } from '../../../common/enums';
 
 @Entity('jobs')
+/**
+ * Job database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Job extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

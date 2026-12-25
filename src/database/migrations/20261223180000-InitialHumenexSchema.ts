@@ -1,5 +1,9 @@
 ﻿import { MigrationInterface, QueryRunner } from "typeorm";
 
+/**
+ * InitialHumenexSchema20261223180000 for the Humenex API.
+ * Handles tenant-scoped business logic within the modular monolith.
+ */
 export class InitialHumenexSchema20261223180000 implements MigrationInterface {
   name = 'InitialHumenexSchema20261223180000'
 

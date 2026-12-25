@@ -14,6 +14,10 @@ import { HireApplicationDto } from './dto/hire-application.dto';
 import { Employee } from '../hrms/entities/employee.entity';
 
 @Injectable()
+/**
+ * AtsService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class AtsService {
   constructor(
     @InjectRepository(Job) private readonly jobs: Repository<Job>,

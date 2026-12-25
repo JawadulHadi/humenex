@@ -22,4 +22,8 @@ import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
     }),
   ],
 })
+/**
+ * DatabaseModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class DatabaseModule {}

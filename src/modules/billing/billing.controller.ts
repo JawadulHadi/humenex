@@ -8,6 +8,10 @@ import { PlanCode, UserRole } from '../../common/enums';
 import { ChangePlanDto } from './dto/change-plan.dto';
 
 @Controller('billing')
+/**
+ * BillingController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class BillingController {
   constructor(private readonly billing: BillingService) {}
 

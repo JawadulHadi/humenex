@@ -19,6 +19,10 @@ function fromCents(cents: number): string {
 }
 
 @Injectable()
+/**
+ * PayrollService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class PayrollService {
   constructor(
     @InjectRepository(SalaryStructure) private readonly structures: Repository<SalaryStructure>,

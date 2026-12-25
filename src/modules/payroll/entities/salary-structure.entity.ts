@@ -2,6 +2,10 @@
 import { BaseEntity } from '../../../common/base.entity';
 
 @Entity('salary_structures')
+/**
+ * SalaryStructure database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class SalaryStructure extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

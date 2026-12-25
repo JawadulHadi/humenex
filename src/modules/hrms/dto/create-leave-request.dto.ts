@@ -1,5 +1,9 @@
 ﻿import { IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
+/**
+ * CreateLeaveRequestDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class CreateLeaveRequestDto {
   @IsUUID()
   employeeId!: string;

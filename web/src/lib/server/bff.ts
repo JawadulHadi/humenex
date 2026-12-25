@@ -1,3 +1,7 @@
+/**
+ * Server-side BFF helpers for Humenex web.
+ * Manages HttpOnly auth cookies, upstream API calls, and same-origin checks.
+ */
 import { NextRequest, NextResponse } from 'next/server';
 
 export const ACCESS_COOKIE = 'humenex_access';

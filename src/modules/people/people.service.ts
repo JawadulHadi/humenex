@@ -13,6 +13,10 @@ export interface CreatePersonInput {
 }
 
 @Injectable()
+/**
+ * PeopleService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class PeopleService {
   constructor(
     @InjectRepository(Person)

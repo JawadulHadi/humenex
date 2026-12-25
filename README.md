@@ -1,6 +1,8 @@
 <div align="center">
   <img src="docs/assets/humenex-banner.svg" alt="Humenex - Unified Workforce OS" width="100%" />
-  <p><strong>Humenex</strong> (<em>Human + Nexus</em>) is a multi-tenant Unified Workforce OS that connects HRMS, ATS, LMS, and Payroll on one shared Person identity.</p>
+  <h1>Humenex</h1>
+  <p><strong>Human + Nexus</strong> - one platform for the full employee lifecycle.</p>
+  <p>HRMS + ATS + LMS + Payroll, connected by a shared <code>Person</code> identity.</p>
 </div>
 
 <p align="center">
@@ -10,35 +12,37 @@
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Strict-3178c6?logo=typescript&logoColor=white" />
 </p>
 
-## What is Humenex?
+## Product Overview
 
-Humenex is a modular-monolith SaaS platform for the full employee lifecycle:
+**Humenex** is a multi-tenant Unified Workforce OS built as a modular monolith. It brings hiring, people operations, learning, and payroll into one system so teams do not have to re-enter the same person data across disconnected tools.
 
-- **People / Shared Identity**: one `Person` record across candidate, employee, and learner flows.
-- **HRMS**: departments, employees, leave requests and approvals.
-- **ATS**: jobs, applications, status pipeline, hire-to-employee flow.
-- **LMS**: courses, enrollments, progress tracking.
-- **Payroll**: salary structures, payroll runs, payslips, run status transitions.
-- **Billing / Tenancy**: tenant workspace, plan entitlements, module gating.
+### Core Modules
 
-## Architecture (Current Direction)
+| Module | What it handles | Example outcomes |
+|---|---|---|
+| **People** | Shared identity (`Person`) across the platform | One profile for candidate, employee, learner |
+| **HRMS** | Departments, employees, leave requests/approvals | Manage org structure and time-off flow |
+| **ATS** | Jobs, applications, pipeline status, hiring | Move candidate to hired and create employee record |
+| **LMS** | Courses, enrollments, progress, sample/import catalog | Onboard and upskill teams with trackable learning |
+| **Payroll** | Salary structures, payroll runs, payslips, run status | Generate payslips and track run totals |
+| **Auth & Tenancy** | Workspace registration, login, BFF session, roles/plans | Secure tenant-isolated access with plan gating |
 
-- **Monolith by design** (modular NestJS backend + Next.js frontend + PostgreSQL).
-- **API**: NestJS + TypeORM + PostgreSQL (`/api`, Swagger at `/api/docs`).
-- **Web**: Next.js App Router BFF (`web/`) with same-origin `/api/*` routes.
-- **Auth (BFF)**: browser uses HttpOnly cookies via Next.js BFF routes; backend remains JWT-protected and tenant-scoped.
-- **Tenancy**: every business query is scoped by `tenantId` from authenticated context.
+## Why Humenex
 
-See: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`docs/ARCHITECTURE_REBUILD_PLAN.md`](docs/ARCHITECTURE_REBUILD_PLAN.md).
+- **One identity, connected workflows:** `Person` is the nexus across ATS -> HRMS -> LMS -> Payroll.
+- **Tenant-safe by design:** business data is scoped by `tenantId` from authenticated context.
+- **Plan-aware product:** module access is gated by subscription entitlements.
+- **Practical architecture:** modular NestJS monolith + Next.js BFF + PostgreSQL for fast, reliable delivery.
 
-## Repo Structure
+## Architecture
 
-```text
-src/                  NestJS modular monolith (auth, tenants, billing, people, hrms, ats, lms, payroll)
-web/                  Next.js frontend (BFF routes + workspace UI)
-docs/                 Architecture, plans, reviews
-test/integration/     PostgreSQL integration tests
-```
+- **API:** NestJS + TypeORM + PostgreSQL (`/api`, Swagger at `/api/docs`)
+- **Web:** Next.js App Router (`web/`) with same-origin BFF route handlers (`/api/*`)
+- **Auth:** browser uses HttpOnly cookies via Next.js BFF; backend validates JWT bearer tokens
+- **Database:** PostgreSQL (migrations in `src/migrations`)
+- **Design choice:** modular monolith (no premature microservice split)
+
+Read more: [Architecture](docs/ARCHITECTURE.md) | [Rebuild Plan](docs/ARCHITECTURE_REBUILD_PLAN.md) | [Wiki](docs/WIKI.md)
 
 ## Quick Start (Local)
 
@@ -46,33 +50,35 @@ test/integration/     PostgreSQL integration tests
 - Node.js 20+
 - Docker (for PostgreSQL)
 
-### 1) Start PostgreSQL
+### 1. Start PostgreSQL
 ```bash
 docker compose up -d
 ```
 
-### 2) Configure environment
+### 2. Configure API env
 ```bash
 cp .env.example .env
 ```
 
-### 3) Run API (NestJS)
+### 3. Run API (NestJS)
 ```bash
 npm ci --legacy-peer-deps
 npm run migration:run
 npm run start:dev
 ```
-API: `http://localhost:3000/api`  
-Swagger: `http://localhost:3000/api/docs`
 
-### 4) Run Web (Next.js BFF)
+- API: `http://localhost:3000/api`
+- Swagger: `http://localhost:3000/api/docs`
+
+### 4. Run Web (Next.js BFF)
 ```bash
 cd web
 cp .env.example .env.local
 npm ci
 npm run dev -- --port 3001
 ```
-Web: `http://localhost:3001`
+
+- Web: `http://localhost:3001`
 
 ## Environment Variables
 
@@ -83,7 +89,7 @@ Web: `http://localhost:3001`
 - `PORT`
 
 ### Web (`web/.env.local`)
-- `API_UPSTREAM_URL` (server-side BFF upstream, e.g. `http://localhost:3000/api`)
+- `API_UPSTREAM_URL` (server-side upstream, e.g. `http://localhost:3000/api`)
 
 ## Scripts
 
@@ -103,24 +109,36 @@ npm run build
 npm run lint
 ```
 
-## CI / Quality
+## Quality & CI
 
-GitHub Actions includes:
-- API build/test checks
-- PostgreSQL integration job (migrations + integration tests)
-- Web build/lint checks
-- Docker build / compose validation
+GitHub Actions validates:
+- API build/tests
+- PostgreSQL integration (migrations + integration tests)
+- Web build/lint
+- Docker build / compose checks
 
-## Security & Product Guardrails
+## Security & Data Boundaries
 
-- No secrets committed (`.env` is ignored).
-- Tenant isolation enforced in service queries.
-- Plan/module entitlement checks on protected modules.
-- BFF uses HttpOnly cookies and same-origin checks for unsafe methods.
+- No secrets committed (`.env` ignored)
+- Tenant isolation enforced in service queries (`tenantId` from auth context)
+- Plan/module entitlement checks on protected modules
+- BFF same-origin + HttpOnly cookie session handling
+- DTO validation on API inputs
+
+## Project Docs
+
+- [Wiki (Product + Ops)](docs/WIKI.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Architecture Rebuild Plan](docs/ARCHITECTURE_REBUILD_PLAN.md)
+- [End-to-End Plan](docs/END_TO_END_PLAN.md)
+- [Release Notes](docs/RELEASE_NOTES.md)
+- [Changelog](CHANGELOG.md)
+- [Naming](docs/NAMING.md)
+- [Repo Policy](docs/REPO_POLICY.md)
 
 ## Status
 
-This project is under active development on `dev` with PR-based merges to `main`. The architecture is intentionally a modular monolith while core workflows are hardened and expanded.
+Active development on `dev` with PR-based merges to `main`. The current focus is completing core module workflows end-to-end while keeping the monolith secure, testable, and deployable.
 
 ## License
 

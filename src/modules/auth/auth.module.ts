@@ -32,4 +32,8 @@ import { BillingModule } from '../billing/billing.module';
   providers: [AuthService, JwtStrategy],
   exports: [AuthService],
 })
+/**
+ * AuthModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class AuthModule {}

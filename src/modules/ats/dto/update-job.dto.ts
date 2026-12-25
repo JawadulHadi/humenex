@@ -2,6 +2,10 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { JobStatus } from '../../../common/enums';
 
+/**
+ * UpdateJobDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class UpdateJobDto {
   @ApiPropertyOptional({ minLength: 2, maxLength: 160 })
   @ValidateIf((_, value) => value !== undefined)

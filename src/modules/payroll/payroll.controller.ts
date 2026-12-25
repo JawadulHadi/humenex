@@ -12,6 +12,10 @@ import { UpdatePayrollRunStatusDto } from './dto/update-payroll-run-status.dto';
 @Controller('payroll')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.PAYROLL)
+/**
+ * PayrollController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class PayrollController {
   constructor(private readonly payroll: PayrollService) {}
 

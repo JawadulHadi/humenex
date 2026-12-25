@@ -13,6 +13,10 @@ export interface CreateTenantInput {
 }
 
 @Injectable()
+/**
+ * TenantsService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class TenantsService {
   constructor(
     @InjectRepository(Tenant)

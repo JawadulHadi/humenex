@@ -2,6 +2,10 @@
 import { BaseEntity } from '../../../common/base.entity';
 
 @Entity('payslips')
+/**
+ * Payslip database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Payslip extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

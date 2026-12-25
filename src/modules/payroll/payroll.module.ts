@@ -13,4 +13,8 @@ import { BillingModule } from '../billing/billing.module';
   providers: [PayrollService],
   exports: [PayrollService],
 })
+/**
+ * PayrollModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class PayrollModule {}

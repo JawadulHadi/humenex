@@ -1,27 +1,34 @@
-import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsString, MaxLength, MinLength, ValidateIf } from 'class-validator';
 import { JobStatus } from '../../../common/enums';
 
 export class UpdateJobDto {
-  @IsOptional()
+  @ApiPropertyOptional({ minLength: 2, maxLength: 160 })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
+  @MinLength(2)
   @MaxLength(160)
   title?: string;
 
-  @IsOptional()
+  @ApiPropertyOptional({ maxLength: 120 })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(120)
   department?: string;
 
-  @IsOptional()
+  @ApiPropertyOptional({ maxLength: 120 })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(120)
   location?: string;
 
-  @IsOptional()
+  @ApiPropertyOptional({ enum: JobStatus })
+  @ValidateIf((_, value) => value !== undefined)
   @IsIn(Object.values(JobStatus))
   status?: JobStatus;
 
-  @IsOptional()
+  @ApiPropertyOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   description?: string;
 }

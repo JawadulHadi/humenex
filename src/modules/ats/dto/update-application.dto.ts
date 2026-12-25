@@ -1,12 +1,15 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, MaxLength, ValidateIf } from 'class-validator';
 
 export class UpdateApplicationDto {
-  @IsOptional()
+  @ApiPropertyOptional({ maxLength: 255 })
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   @MaxLength(255)
   source?: string;
 
-  @IsOptional()
+  @ApiPropertyOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsString()
   notes?: string;
 }

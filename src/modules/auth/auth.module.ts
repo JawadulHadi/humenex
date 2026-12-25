@@ -14,14 +14,16 @@ import { BillingModule } from '../billing/billing.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([User, RefreshToken]),
-    PassportModule.register({ defaultStrategy: 'jwt' }),
+    PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET') ?? 'change-me-in-production',
+        secret:
+          config.get<string>("JWT_SECRET") ??
+          "JWT_SECRET118b277bfc16e28de84f2e5d0920e55db34ed2c00d604d761f10644b0c2ed6bc",
         signOptions: {
-          expiresIn: config.get<string>('JWT_EXPIRES_IN') ?? '15m',
+          expiresIn: config.get<string>("JWT_EXPIRES_IN") ?? "15m",
         },
       }),
     }),

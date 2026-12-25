@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { LmsService } from './lms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -42,7 +42,11 @@ export class LmsController {
   }
 
   @Get('enrollments')
-  listEnrollments(@CurrentUser() user: AuthUser, @Query('courseId') courseId?: string, @Query('personId') personId?: string) {
+  listEnrollments(
+    @CurrentUser() user: AuthUser,
+    @Query('courseId', new ParseUUIDPipe({ optional: true })) courseId?: string,
+    @Query('personId', new ParseUUIDPipe({ optional: true })) personId?: string,
+  ) {
     return this.lms.listEnrollments(user.tenantId, { courseId, personId });
   }
 

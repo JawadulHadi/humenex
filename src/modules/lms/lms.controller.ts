@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { LmsService } from './lms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -7,6 +7,7 @@ import { UserRole } from '../../common/enums';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
 
 @Controller('lms')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,6 +33,11 @@ export class LmsController {
   @Get('enrollments')
   listEnrollments(@CurrentUser() user: AuthUser) {
     return this.lms.listEnrollments(user.tenantId);
+  }
+
+  @Patch('enrollments/:id')
+  updateEnrollment(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateEnrollmentDto) {
+    return this.lms.updateEnrollment(user.tenantId, id, dto);
   }
 }
 

@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AtsService } from './ats.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -8,6 +8,7 @@ import { CurrentUser, AuthUser } from '../../common/decorators/current-user.deco
 import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { HireApplicationDto } from './dto/hire-application.dto';
+import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
 
 @Controller('ats')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -38,6 +39,11 @@ export class AtsController {
   @Get('applications')
   listApplications(@CurrentUser() user: AuthUser, @Query('jobId') jobId?: string) {
     return this.ats.listApplications(user.tenantId, jobId);
+  }
+
+  @Patch('applications/:id/status')
+  updateApplicationStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateApplicationStatusDto) {
+    return this.ats.updateApplicationStatus(user.tenantId, id, dto.status);
   }
 
   @Post('applications/:id/hire')

@@ -71,6 +71,16 @@ export class AtsService {
     return app;
   }
 
+  async updateApplicationStatus(tenantId: string, id: string, status: ApplicationStatus) {
+    await this.billing.assertModuleEnabled(tenantId, 'ats');
+    const app = await this.getApplication(tenantId, id);
+    if (app.status === ApplicationStatus.HIRED && status !== ApplicationStatus.HIRED) {
+      throw new BadRequestException('Hired applications cannot be moved back');
+    }
+    app.status = status;
+    return this.applications.save(app);
+  }
+
   async hireApplication(tenantId: string, applicationId: string, dto: HireApplicationDto) {
     await this.billing.assertModuleEnabled(tenantId, 'ats');
     await this.billing.assertModuleEnabled(tenantId, 'hrms');

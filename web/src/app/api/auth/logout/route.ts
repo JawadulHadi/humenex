@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { clearAuthCookies, getRefreshToken, upstreamUrl } from '@/lib/server/bff';
+import { assertSameOrigin, clearAuthCookies, getRefreshToken, upstreamUrl } from '@/lib/server/bff';
 
 export async function POST(_req: NextRequest) {
+  const originError = assertSameOrigin(_req);
+  if (originError) return originError;
   const refreshToken = getRefreshToken(_req);
   if (refreshToken) {
     try {

@@ -5,6 +5,39 @@ export const REFRESH_COOKIE = 'humenex_refresh';
 
 const API_UPSTREAM = (process.env.API_UPSTREAM_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api').replace(/\/$/, '');
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export function assertSameOrigin(req: NextRequest): NextResponse | null {
+  if (SAFE_METHODS.has(req.method.toUpperCase())) return null;
+
+  const origin = req.headers.get('origin');
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (!origin || !host) {
+    // Non-browser or misconfigured proxy request; reject unsafe cookie-authenticated mutations.
+    return NextResponse.json({ message: 'Invalid request origin' }, { status: 403 });
+  }
+
+  let originHost = '';
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    return NextResponse.json({ message: 'Invalid request origin' }, { status: 403 });
+  }
+
+  // Allow same host (dev and prod behind same origin). If deployed behind a different public host,
+  // X-Forwarded-Host should be configured by the platform/proxy.
+  if (originHost !== host) {
+    return NextResponse.json({ message: 'Cross-site request blocked' }, { status: 403 });
+  }
+
+  const fetchSite = req.headers.get('sec-fetch-site');
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'same-site' && fetchSite !== 'none') {
+    return NextResponse.json({ message: 'Cross-site request blocked' }, { status: 403 });
+  }
+
+  return null;
+}
+
 type CookieOptions = {
   httpOnly: boolean;
   secure: boolean;

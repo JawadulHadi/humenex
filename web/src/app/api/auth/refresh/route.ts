@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { clearAuthCookies, getRefreshToken, jsonResponse, sanitizeAuthPayload, setAuthCookies, upstreamUrl } from '@/lib/server/bff';
+import { assertSameOrigin, clearAuthCookies, getRefreshToken, jsonResponse, sanitizeAuthPayload, setAuthCookies, upstreamUrl } from '@/lib/server/bff';
 
 async function parseJsonSafe(res: Response) {
   const text = await res.text();
@@ -12,6 +12,8 @@ async function parseJsonSafe(res: Response) {
 }
 
 export async function POST(req: NextRequest) {
+  const originError = assertSameOrigin(req);
+  if (originError) return originError;
   const refreshToken = getRefreshToken(req);
   if (!refreshToken) {
     const res = jsonResponse({ message: 'No refresh session' }, 401);

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { clearAuthCookies, jsonResponse, proxyToUpstream, refreshSession, setAuthCookies } from '@/lib/server/bff';
+import { assertSameOrigin, clearAuthCookies, jsonResponse, proxyToUpstream, refreshSession, setAuthCookies } from '@/lib/server/bff';
 
 type Ctx = { params: Promise<{ proxy?: string[] }> | { proxy?: string[] } };
 
@@ -10,6 +10,9 @@ async function getPath(ctx: Ctx) {
 }
 
 async function handler(req: NextRequest, ctx: Ctx) {
+  const originError = assertSameOrigin(req);
+  if (originError) return originError;
+
   const path = await getPath(ctx);
 
   // Do not proxy auth endpoints through the generic proxy; they have dedicated handlers.

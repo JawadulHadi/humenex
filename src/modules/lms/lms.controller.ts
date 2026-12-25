@@ -25,6 +25,11 @@ export class LmsController {
     return this.lms.listCourses(user.tenantId);
   }
 
+  @Get('courses/:id')
+  getCourse(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.lms.getCourse(user.tenantId, id);
+  }
+
   @Post('enrollments')
   enroll(@CurrentUser() user: AuthUser, @Body() dto: CreateEnrollmentDto) {
     return this.lms.enroll(user.tenantId, dto);
@@ -33,6 +38,11 @@ export class LmsController {
   @Get('enrollments')
   listEnrollments(@CurrentUser() user: AuthUser) {
     return this.lms.listEnrollments(user.tenantId);
+  }
+
+  @Get('enrollments/:id')
+  getEnrollment(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.lms.getEnrollment(user.tenantId, id);
   }
 
   @Patch('enrollments/:id')

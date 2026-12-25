@@ -9,6 +9,7 @@ import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { HireApplicationDto } from './dto/hire-application.dto';
 import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
+import { UpdateJobStatusDto } from './dto/update-job-status.dto';
 
 @Controller('ats')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -31,6 +32,11 @@ export class AtsController {
     return this.ats.getJob(user.tenantId, id);
   }
 
+  @Patch('jobs/:id/status')
+  updateJobStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateJobStatusDto) {
+    return this.ats.updateJobStatus(user.tenantId, id, dto.status);
+  }
+
   @Post('applications')
   createApplication(@CurrentUser() user: AuthUser, @Body() dto: CreateApplicationDto) {
     return this.ats.createApplication(user.tenantId, dto);
@@ -39,6 +45,11 @@ export class AtsController {
   @Get('applications')
   listApplications(@CurrentUser() user: AuthUser, @Query('jobId') jobId?: string) {
     return this.ats.listApplications(user.tenantId, jobId);
+  }
+
+  @Get('applications/:id')
+  getApplication(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.ats.getApplication(user.tenantId, id);
   }
 
   @Patch('applications/:id/status')

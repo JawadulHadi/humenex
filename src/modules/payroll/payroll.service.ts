@@ -111,11 +111,24 @@ export class PayrollService {
     return this.runs.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
 
+  private summarizePayslips(slips: Payslip[]) {
+    const total = (key: 'grossPay' | 'totalDeductions' | 'netPay') =>
+      slips.reduce((sum, s) => sum + Math.round(Number(s[key] || 0) * 100), 0) / 100;
+    return {
+      payslipCount: slips.length,
+      grossTotal: total('grossPay').toFixed(2),
+      deductionsTotal: total('totalDeductions').toFixed(2),
+      netTotal: total('netPay').toFixed(2),
+      currency: slips[0]?.currency ?? 'USD',
+    };
+  }
+
   async getRun(tenantId: string, id: string) {
+    await this.billing.assertModuleEnabled(tenantId, 'payroll');
     const run = await this.runs.findOne({ where: { id, tenantId } });
     if (!run) throw new NotFoundException('Payroll run not found');
     const slips = await this.payslips.find({ where: { tenantId, payrollRunId: id } });
-    return { ...run, payslips: slips };
+    return { ...run, payslips: slips, summary: this.summarizePayslips(slips) };
   }
 
   async updateRunStatus(tenantId: string, id: string, status: PayrollRunStatus) {

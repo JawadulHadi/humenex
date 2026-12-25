@@ -8,6 +8,7 @@ type AppRow = { id: string; jobId: string; personId: string; status: string; sou
 type Person = { id: string; firstName: string; lastName: string };
 
 const APP_STATUSES = ["applied", "screening", "interview", "offer", "hired", "rejected"];
+const JOB_STATUSES = ["draft", "open", "closed"];
 
 export default function HiringPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -46,6 +47,10 @@ export default function HiringPage() {
   }
   async function updateStatus(id: string, status: string) {
     try { await api(`/ats/applications/${id}/status`, {method:"PATCH", body: JSON.stringify({ status })}); load(); }
+    catch(e:any){ setErr(e.message); }
+  }
+  async function updateJobStatus(id: string, status: string) {
+    try { await api(`/ats/jobs/${id}/status`, {method:"PATCH", body: JSON.stringify({ status })}); load(); }
     catch(e:any){ setErr(e.message); }
   }
 
@@ -89,9 +94,11 @@ export default function HiringPage() {
           <div className="px-6 py-4 border-b border-[var(--line)] font-medium">Open roles</div>
           {jobs.length===0 ? <div className="p-6 text-[var(--muted)]">No roles yet.</div> :
           <div className="divide-y divide-[var(--line)]">{jobs.map(j=>(
-            <div key={j.id} className="px-6 py-4 flex items-center justify-between">
-              <div><div className="font-medium">{j.title}</div><div className="text-sm text-[var(--muted)]">{j.department || "No department"}  {j.location || "No location"}</div></div>
-              <span className="pill capitalize">{j.status}</span>
+            <div key={j.id} className="px-6 py-4 flex items-center justify-between gap-4">
+              <div><div className="font-medium">{j.title}</div><div className="text-sm text-[var(--muted)]">{j.department || "No department"} | {j.location || "No location"}</div></div>
+              <select className="input !py-1.5 !w-auto text-xs capitalize" value={j.status} onChange={(e)=>updateJobStatus(j.id, e.target.value)}>
+                {JOB_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
             </div>
           ))}</div>}
         </div>

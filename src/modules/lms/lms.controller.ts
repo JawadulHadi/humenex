@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { LmsService } from './lms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -8,6 +8,7 @@ import { CurrentUser, AuthUser } from '../../common/decorators/current-user.deco
 import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
+import { UpdateCourseDto } from './dto/update-course.dto';
 
 @Controller('lms')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -30,14 +31,19 @@ export class LmsController {
     return this.lms.getCourse(user.tenantId, id);
   }
 
+  @Patch('courses/:id')
+  updateCourse(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateCourseDto) {
+    return this.lms.updateCourse(user.tenantId, id, dto);
+  }
+
   @Post('enrollments')
   enroll(@CurrentUser() user: AuthUser, @Body() dto: CreateEnrollmentDto) {
     return this.lms.enroll(user.tenantId, dto);
   }
 
   @Get('enrollments')
-  listEnrollments(@CurrentUser() user: AuthUser) {
-    return this.lms.listEnrollments(user.tenantId);
+  listEnrollments(@CurrentUser() user: AuthUser, @Query('courseId') courseId?: string, @Query('personId') personId?: string) {
+    return this.lms.listEnrollments(user.tenantId, { courseId, personId });
   }
 
   @Get('enrollments/:id')

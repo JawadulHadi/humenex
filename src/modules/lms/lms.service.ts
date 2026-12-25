@@ -5,6 +5,7 @@ import { Course } from './entities/course.entity';
 import { Enrollment } from './entities/enrollment.entity';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
+import { UpdateCourseDto } from './dto/update-course.dto';
 import { BillingService } from '../billing/billing.service';
 import { EnrollmentStatus } from '../../common/enums';
 
@@ -37,6 +38,16 @@ export class LmsService {
     return course;
   }
 
+  async updateCourse(tenantId: string, id: string, dto: UpdateCourseDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    const course = await this.getCourse(tenantId, id);
+    if (dto.title !== undefined) course.title = dto.title;
+    if (dto.description !== undefined) course.description = dto.description || null;
+    if (dto.status !== undefined) course.status = dto.status;
+    if (dto.durationMinutes !== undefined) course.durationMinutes = dto.durationMinutes;
+    return this.courses.save(course);
+  }
+
   async getEnrollment(tenantId: string, id: string) {
     const enrollment = await this.enrollments.findOne({ where: { id, tenantId } });
     if (!enrollment) throw new NotFoundException('Enrollment not found');
@@ -49,8 +60,15 @@ export class LmsService {
     return this.enrollments.save(this.enrollments.create({ tenantId, ...dto }));
   }
 
-  listEnrollments(tenantId: string) {
-    return this.enrollments.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
+  listEnrollments(tenantId: string, filters?: { courseId?: string; personId?: string }) {
+    return this.enrollments.find({
+      where: {
+        tenantId,
+        ...(filters?.courseId ? { courseId: filters.courseId } : {}),
+        ...(filters?.personId ? { personId: filters.personId } : {}),
+      },
+      order: { createdAt: 'DESC' },
+    });
   }
 
   async updateEnrollment(tenantId: string, id: string, patch: { status?: EnrollmentStatus; progressPercent?: number }) {

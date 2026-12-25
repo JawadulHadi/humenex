@@ -1,25 +1,77 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Humenex banner">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-label="Humenex Unified Workforce OS">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="55%" stop-color="#14532d"/>
-      <stop offset="100%" stop-color="#22c55e"/>
+      <stop offset="0%" stop-color="#0b1f1a"/>
+      <stop offset="50%" stop-color="#123c33"/>
+      <stop offset="100%" stop-color="#1f8f5f"/>
     </linearGradient>
-    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#86efac" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.2"/>
+    <linearGradient id="panel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.03"/>
     </linearGradient>
   </defs>
+
   <rect width="1200" height="360" rx="28" fill="url(#bg)"/>
-  <circle cx="980" cy="70" r="180" fill="#86efac" fill-opacity="0.08"/>
-  <circle cx="1080" cy="290" r="160" fill="#ffffff" fill-opacity="0.06"/>
+  <circle cx="1030" cy="70" r="140" fill="#a7f3d0" fill-opacity="0.07"/>
+  <circle cx="1110" cy="300" r="170" fill="#ffffff" fill-opacity="0.05"/>
+
+  <!-- left mark -->
   <g transform="translate(84 92)">
-    <rect x="0" y="0" width="96" height="96" rx="24" fill="#ecfdf5" fill-opacity="0.12" stroke="#bbf7d0" stroke-opacity="0.35"/>
+    <rect x="0" y="0" width="96" height="96" rx="28" fill="#ecfdf5" fill-opacity="0.10" stroke="#bbf7d0" stroke-opacity="0.35"/>
     <path d="M24 26h10v18h28V26h10v44H62V52H34v18H24V26z" fill="#ecfdf5"/>
     <circle cx="72" cy="70" r="4" fill="#86efac"/>
   </g>
-  <text x="210" y="132" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" fill="#f8fafc">Humenex</text>
-  <text x="212" y="176" font-family="Arial, Helvetica, sans-serif" font-size="28" fill="#d1fae5">Unified Workforce OS</text>
-  <text x="212" y="228" font-family="Arial, Helvetica, sans-serif" font-size="22" fill="#dcfce7">HRMS + ATS + LMS + Payroll • NestJS + Next.js + PostgreSQL</text>
-  <rect x="212" y="258" width="430" height="6" rx="3" fill="url(#glow)"/>
+
+  <!-- title -->
+  <text x="210" y="126" font-family="Arial, Helvetica, sans-serif" font-size="64" font-weight="700" fill="#f8fafc">Humenex</text>
+  <text x="212" y="164" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#d7fbe9">Human + Nexus  |  Unified Workforce OS</text>
+  <text x="212" y="214" font-family="Arial, Helvetica, sans-serif" font-size="20" fill="#dcfce7">One shared Person identity across the full employee lifecycle.</text>
+
+  <!-- module pills -->
+  <g font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#eafff3">
+    <g transform="translate(212 244)"><rect width="84" height="30" rx="15" fill="url(#panel)" stroke="#bbf7d0" stroke-opacity="0.25"/><text x="20" y="20">People</text></g>
+    <g transform="translate(306 244)"><rect width="74" height="30" rx="15" fill="url(#panel)" stroke="#bbf7d0" stroke-opacity="0.25"/><text x="20" y="20">HRMS</text></g>
+    <g transform="translate(390 244)"><rect width="58" height="30" rx="15" fill="url(#panel)" stroke="#bbf7d0" stroke-opacity="0.25"/><text x="18" y="20">ATS</text></g>
+    <g transform="translate(458 244)"><rect width="62" height="30" rx="15" fill="url(#panel)" stroke="#bbf7d0" stroke-opacity="0.25"/><text x="18" y="20">LMS</text></g>
+    <g transform="translate(530 244)"><rect width="78" height="30" rx="15" fill="url(#panel)" stroke="#bbf7d0" stroke-opacity="0.25"/><text x="18" y="20">Payroll</text></g>
+  </g>
+
+  <!-- nexus diagram -->
+  <g transform="translate(900 180)">
+    <circle cx="0" cy="0" r="118" fill="none" stroke="#d1fae5" stroke-opacity="0.14"/>
+    <circle cx="0" cy="0" r="78" fill="none" stroke="#d1fae5" stroke-opacity="0.18"/>
+    <circle cx="0" cy="0" r="38" fill="none" stroke="#d1fae5" stroke-opacity="0.24"/>
+    <line x1="0" y1="-118" x2="0" y2="118" stroke="#d1fae5" stroke-opacity="0.12"/>
+    <line x1="-118" y1="0" x2="118" y2="0" stroke="#d1fae5" stroke-opacity="0.12"/>
+    <line x1="-83" y1="-83" x2="83" y2="83" stroke="#d1fae5" stroke-opacity="0.10"/>
+    <line x1="83" y1="-83" x2="-83" y2="83" stroke="#d1fae5" stroke-opacity="0.10"/>
+
+    <!-- connectors to module nodes -->
+    <line x1="0" y1="0" x2="0" y2="-118" stroke="#bbf7d0" stroke-opacity="0.35"/>
+    <line x1="0" y1="0" x2="112" y2="-36" stroke="#bbf7d0" stroke-opacity="0.35"/>
+    <line x1="0" y1="0" x2="69" y2="96" stroke="#bbf7d0" stroke-opacity="0.35"/>
+    <line x1="0" y1="0" x2="-69" y2="96" stroke="#bbf7d0" stroke-opacity="0.35"/>
+    <line x1="0" y1="0" x2="-112" y2="-36" stroke="#bbf7d0" stroke-opacity="0.35"/>
+
+    <!-- outer nodes -->
+    <g fill="#ecfdf5">
+      <circle cx="0" cy="-118" r="10"/>
+      <circle cx="112" cy="-36" r="10"/>
+      <circle cx="69" cy="96" r="10"/>
+      <circle cx="-69" cy="96" r="10"/>
+      <circle cx="-112" cy="-36" r="10"/>
+    </g>
+    <g font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#d9fbe8" text-anchor="middle">
+      <text x="0" y="-138">People</text>
+      <text x="132" y="-48">HRMS</text>
+      <text x="86" y="122">ATS</text>
+      <text x="-86" y="122">LMS</text>
+      <text x="-132" y="-48">Payroll</text>
+    </g>
+
+    <!-- center -->
+    <circle cx="0" cy="0" r="28" fill="#ecfdf5" fill-opacity="0.14" stroke="#d1fae5" stroke-opacity="0.45"/>
+    <circle cx="0" cy="0" r="10" fill="#ecfdf5"/>
+    <text x="0" y="5" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" fill="#123c33">ID</text>
+  </g>
 </svg>

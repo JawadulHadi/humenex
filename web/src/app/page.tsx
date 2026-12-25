@@ -33,8 +33,11 @@ export default function Home() {
       </header>
 
       <section className="mx-auto max-w-7xl px-6 pt-10 pb-16 md:pt-20 md:pb-24">
-        <div className="max-w-3xl">
-          <div className="pill mb-5">Human + Nexus</div>
+        <div className="max-w-3xl animate-fade-up">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="pill">Human + Nexus</div>
+            <img src="/humenex-mark.svg" alt="Humenex mark" className="h-8 w-8 rounded-lg animate-float-soft" />
+          </div>
           <h1 className="text-5xl md:text-7xl font-semibold tracking-tight leading-[1.02] text-[var(--ink)]">
             Where your whole
             <span className="text-[var(--brand)]"> people journey</span> comes together.
@@ -43,11 +46,11 @@ export default function Home() {
             Humenex connects hiring, people ops, learning, and pay in one calm workspace.
             One identity. No re-entry. Workflows that hand off themselves.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Link href="/register" className="btn btn-primary px-6 py-3.5 text-base">
+          <div className="mt-9 flex flex-wrap items-center gap-4 animate-fade-up-delay">
+            <Link href="/register" className="btn btn-primary px-6 py-3.5 text-base hover-lift">
               Start your workspace <ArrowRight size={18} />
             </Link>
-            <Link href="/login" className="btn btn-secondary px-6 py-3.5 text-base">
+            <Link href="/login" className="btn btn-secondary px-6 py-3.5 text-base hover-lift">
               I already have an account
             </Link>
           </div>
@@ -66,7 +69,7 @@ export default function Home() {
         </div>
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {spaces.map((s) => (
-            <div key={s.title} className="card p-6">
+            <div key={s.title} className="card p-6 hover-lift">
               <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)]">
                 <s.icon size={22} />
               </div>

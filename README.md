@@ -1,4 +1,7 @@
 ﻿# Humenex
+## Built with care for teams who believe people systems should feel connected.
+### **Humenex — where work comes together.**
+
 
 **The Unified Workforce OS.**  
 *One place where every people decision connects.*

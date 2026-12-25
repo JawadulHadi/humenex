@@ -1,31 +1,93 @@
-﻿export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+﻿export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || '/api';
 
 export type ApiError = { message?: string | string[]; statusCode?: number; error?: string };
 
+export type SessionUser = { id: string; email: string; firstName: string; lastName: string; role: string; tenantId: string };
+export type SessionTenant = { id: string; name: string; slug: string; planCode: string };
+export type Session = { user: SessionUser; tenant: SessionTenant };
+
+async function parseResponse(res: Response) {
+  const text = await res.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('humenex_token') : null;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> || {}),
   };
-  if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+  });
+
+  // If session expired, attempt a single refresh via BFF cookie flow.
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    const refresh = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (refresh.ok) {
+      const retry = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      const retryData = await parseResponse(retry);
+      if (!retry.ok) {
+        const msg = Array.isArray((retryData as any)?.message)
+          ? (retryData as any).message.join(', ')
+          : ((retryData as any)?.message || (retryData as any)?.error || 'Request failed');
+        throw new Error(msg);
+      }
+      return retryData as T;
+    }
+  }
+
+  const data = await parseResponse(res);
   if (!res.ok) {
-    const msg = Array.isArray(data?.message) ? data.message.join(', ') : (data?.message || data?.error || 'Request failed');
+    const msg = Array.isArray((data as any)?.message)
+      ? (data as any).message.join(', ')
+      : ((data as any)?.message || (data as any)?.error || 'Request failed');
     throw new Error(msg);
   }
   return data as T;
 }
 
-export function setToken(token: string) {
-  if (typeof window !== 'undefined') localStorage.setItem('humenex_token', token);
+export async function getSession(): Promise<Session | null> {
+  try {
+    const res = await fetch(`${API_BASE}/auth/me`, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as Session;
+  } catch {
+    return null;
+  }
 }
-export function clearToken() {
-  if (typeof window !== 'undefined') localStorage.removeItem('humenex_token');
-}
-export function getToken() {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('humenex_token');
+
+export async function logout(): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      cache: 'no-store',
+    });
+  } finally {
+    // no-op: server-side cookies are the session boundary
+  }
 }

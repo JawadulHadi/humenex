@@ -10,6 +10,8 @@ import { CreateApplicationDto } from './dto/create-application.dto';
 import { HireApplicationDto } from './dto/hire-application.dto';
 import { UpdateApplicationStatusDto } from './dto/update-application-status.dto';
 import { UpdateJobStatusDto } from './dto/update-job-status.dto';
+import { UpdateJobDto } from './dto/update-job.dto';
+import { UpdateApplicationDto } from './dto/update-application.dto';
 
 @Controller('ats')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -32,6 +34,11 @@ export class AtsController {
     return this.ats.getJob(user.tenantId, id);
   }
 
+  @Patch('jobs/:id')
+  updateJob(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateJobDto) {
+    return this.ats.updateJob(user.tenantId, id, dto);
+  }
+
   @Patch('jobs/:id/status')
   updateJobStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateJobStatusDto) {
     return this.ats.updateJobStatus(user.tenantId, id, dto.status);
@@ -50,6 +57,11 @@ export class AtsController {
   @Get('applications/:id')
   getApplication(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.ats.getApplication(user.tenantId, id);
+  }
+
+  @Patch('applications/:id')
+  updateApplication(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateApplicationDto) {
+    return this.ats.updateApplication(user.tenantId, id, dto);
   }
 
   @Patch('applications/:id/status')

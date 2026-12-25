@@ -62,5 +62,13 @@ export class HrmsService {
   listLeaveRequests(tenantId: string) {
     return this.leaves.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
   }
+
+  async updateLeaveStatus(tenantId: string, id: string, status: 'pending' | 'approved' | 'rejected') {
+    await this.billing.assertModuleEnabled(tenantId, 'hrms');
+    const leave = await this.leaves.findOne({ where: { id, tenantId } });
+    if (!leave) throw new NotFoundException('Leave request not found');
+    leave.status = status;
+    return this.leaves.save(leave);
+  }
 }
 

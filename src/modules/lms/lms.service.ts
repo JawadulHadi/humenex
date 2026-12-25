@@ -6,6 +6,7 @@ import { Enrollment } from './entities/enrollment.entity';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { BillingService } from '../billing/billing.service';
+import { EnrollmentStatus } from '../../common/enums';
 
 @Injectable()
 export class LmsService {
@@ -44,5 +45,18 @@ export class LmsService {
 
   listEnrollments(tenantId: string) {
     return this.enrollments.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
+  }
+
+  async updateEnrollment(tenantId: string, id: string, patch: { status?: EnrollmentStatus; progressPercent?: number }) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    const enrollment = await this.enrollments.findOne({ where: { id, tenantId } });
+    if (!enrollment) throw new NotFoundException('Enrollment not found');
+    if (patch.status) enrollment.status = patch.status;
+    if (typeof patch.progressPercent === 'number') enrollment.progressPercent = patch.progressPercent;
+    if (enrollment.progressPercent >= 100) {
+      enrollment.progressPercent = 100;
+      enrollment.status = EnrollmentStatus.COMPLETED;
+    }
+    return this.enrollments.save(enrollment);
   }
 }

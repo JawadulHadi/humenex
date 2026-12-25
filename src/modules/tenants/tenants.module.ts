@@ -10,4 +10,8 @@ import { TenantsController } from './tenants.controller';
   providers: [TenantsService],
   exports: [TenantsService, TypeOrmModule],
 })
+/**
+ * TenantsModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class TenantsModule {}

@@ -1,6 +1,10 @@
 ﻿import { IsDateString, IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { EmploymentStatus } from '../../../common/enums';
 
+/**
+ * CreateEmployeeDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class CreateEmployeeDto {
   @IsUUID()
   personId!: string;

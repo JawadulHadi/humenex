@@ -4,6 +4,10 @@ import { UserRole } from '../../common/enums';
 import { Tenant } from '../tenants/tenant.entity';
 
 @Entity('users')
+/**
+ * User database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class User extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

@@ -3,6 +3,10 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
 import { CourseStatus } from '../../../common/enums';
 
+/**
+ * ImportCourseItemDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class ImportCourseItemDto {
   @ApiProperty({ minLength: 2, maxLength: 160 })
   @IsString()

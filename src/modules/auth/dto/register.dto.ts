@@ -1,6 +1,10 @@
 ﻿import { IsEmail, IsEnum, IsOptional, IsString, Matches, MinLength, MaxLength } from 'class-validator';
 import { PlanCode } from '../../../common/enums';
 
+/**
+ * RegisterDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class RegisterDto {
   @IsString()
   @MinLength(2)

@@ -23,6 +23,10 @@ class CreatePersonDto {
 
 @Controller('people')
 @UseGuards(JwtAuthGuard)
+/**
+ * PeopleController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class PeopleController {
   constructor(private readonly people: PeopleService) {}
 

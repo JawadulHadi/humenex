@@ -1,5 +1,9 @@
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
+/**
+ * UpdateDepartmentDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class UpdateDepartmentDto {
   @IsOptional()
   @IsString()

@@ -23,6 +23,10 @@ export interface AuthSession {
 export type AuthTokenResponse = Omit<AuthSession, 'refreshToken'>;
 
 @Injectable()
+/**
+ * AuthService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class AuthService {
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,

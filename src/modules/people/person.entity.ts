@@ -4,6 +4,10 @@ import { BaseEntity } from '../../common/base.entity';
 export type PersonType = 'candidate' | 'employee' | 'alumni' | 'contractor';
 
 @Entity('people')
+/**
+ * Person database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Person extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

@@ -16,6 +16,10 @@ import { UpdateApplicationDto } from './dto/update-application.dto';
 @Controller('ats')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.HR, UserRole.RECRUITER)
+/**
+ * AtsController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class AtsController {
   constructor(private readonly ats: AtsService) {}
 

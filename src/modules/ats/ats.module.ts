@@ -14,5 +14,9 @@ import { PeopleModule } from '../people/people.module';
   providers: [AtsService],
   exports: [AtsService],
 })
+/**
+ * AtsModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class AtsModule {}
 

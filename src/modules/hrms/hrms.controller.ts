@@ -15,6 +15,10 @@ import { UpdateDepartmentDto } from './dto/update-department.dto';
 @Controller('hrms')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.HR, UserRole.MANAGER)
+/**
+ * HrmsController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class HrmsController {
   constructor(private readonly hrms: HrmsService) {}
 

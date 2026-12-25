@@ -1,55 +1,49 @@
-# AGENTS.md — Humenex (Unified Workforce OS)
+# AGENTS.md - Humenex
 
-Instructions for AI coding agents working in this repository. Read this before making changes.
+Instructions for AI coding agents working in this repository.
 
-## Project context
+## Product Context
+- **Humenex** (Human + Nexus) is a multi-tenant Unified Workforce OS (HRMS + ATS + LMS + Payroll) built as a modular monolith.
+- Core design principle: one shared `Person` identity across modules.
+- Stack: NestJS + TypeScript + PostgreSQL + TypeORM (API), Next.js App Router (web/BFF).
+- Source of truth: `docs/ARCHITECTURE.md`, `docs/ARCHITECTURE_REBUILD_PLAN.md`, `docs/END_TO_END_PLAN.md`.
 
-- **Product:** Humenex (*Human + Nexus*) — a multi-tenant SaaS Unified Workforce OS (HRMS + ATS + LMS + Payroll) on one shared `Person` identity.
-- **Stack:** NestJS + TypeScript, PostgreSQL, TypeORM, JWT auth (passport-jwt), class-validator.
-- **API base:** `/api` (health: `GET /api/health`).
-- **Source of truth plan:** `docs/END_TO_END_PLAN.md`. Align work to it.
+## Non-Negotiables
+- **Tenant isolation:** every business query/mutation is scoped by `tenantId` from auth context. Never trust client `tenantId`.
+- **Plan entitlements:** module-specific features must be gated (`BillingService.assertModuleEnabled`).
+- **Shared identity:** use `personId`/Person records; do not couple modules by email.
+- **Validation & auth:** DTO validation (`class-validator`), JWT guard, role guards where needed.
+- **No secrets:** never commit `.env` or credentials.
 
-## Non-negotiables
+## Architecture Rules
+- Keep modular monolith boundaries (`auth`, `tenants`, `billing`, `people`, `hrms`, `ats`, `lms`, `payroll`).
+- API base is `/api`; Swagger is `/api/docs`.
+- Web uses BFF route handlers (`web/src/app/api/*`) with HttpOnly cookies; browser must not store auth tokens in localStorage.
 
-- **Tenant isolation:** every business row is scoped by `tenantId`; every query filters by `tenantId` from the authenticated user. Never return cross-tenant data.
-- **Monetization-aware:** module/feature access is gated by plan (`BillingService.assertModuleEnabled`). New premium features must respect plan entitlements.
-- **Shared identity:** use `Person` (`personId`) as the stable cross-module identity. Do not join modules by email.
-- **Security:** validate DTOs (`class-validator`), enforce RBAC (`JwtAuthGuard` + roles), never trust client-provided `tenantId`.
-- **No secrets in git:** never commit `.env` or credentials. Use `.env.example`.
+## Delivery Workflow (Required)
+1. Work on a feature branch (from `dev`).
+2. Run relevant checks (`npm run build`, `npm test -- --runInBand`, `npm run build --prefix web` as needed).
+3. Open PR to `dev`, merge after checks/when urgent.
+4. Open PR `dev -> main` to sync environments, merge when appropriate.
+5. Do not push directly to `main`.
 
-## Naming & structure
+## Coding Conventions
+- Follow existing module pattern: `module/controller/service/dto/entities`.
+- Keep changes small and consistent with current code style.
+- Prefer atomic field-only updates for PATCH endpoints to avoid stale overwrite bugs.
+- Validate UUID query params and reject invalid/null payloads with DTO validation.
+- Add/adjust tests when changing business logic.
 
-- Follow `NAMING.md`. Domain module names stay stable (`auth`, `tenants`, `billing`, `people`, `hrms`, `ats`, `lms`, `payroll`).
-- Module layout: `module.ts`, `controller.ts`, `service.ts`, `dto/`, `entities/`.
-- Files kebab-case; classes PascalCase; tables snake_case plural; routes kebab-case plural.
+## Documentation Expectations
+- Update `README.md` / `docs/WIKI.md` when product behavior changes.
+- Update `CHANGELOG.md` and `docs/RELEASE_NOTES.md` for release-worthy changes.
+- Keep docs product-focused and accurate.
 
-## How to work
-
-1. Read relevant code before editing; keep changes consistent with existing patterns.
-2. For new endpoints: add DTO validation, guard with `JwtAuthGuard`, scope by `tenantId`, and gate by plan when the feature is module-specific.
-3. For schema/entity changes: keep TypeORM entities in sync; prefer migrations over `synchronize` outside dev.
-4. Build check: `npm run build` must pass.
-5. **Delivery rule (required):** never push directly to `main`. Create a branch, open a PR, pass CI, then merge via PR.
-
-## Commands
-
+## Useful Commands
 ```bash
-docker compose up -d        # Postgres
-npm install                 # deps
-npm run start:dev           # dev server (http://localhost:3000/api)
-npm run build               # compile check
+docker compose up -d
+npm run start:dev
+npm run build
+npm test -- --runInBand
+npm run build --prefix web
 ```
-
-## Key flows (north star)
-
-- Hire-to-Onboard: ATS offer accepted → create/link Person + Employee → onboarding checklist.
-- Time/Leave-to-Pay: approved leave/attendance feeds payroll.
-- Role-to-Learning: role/skill gaps drive assignments.
-- Registration = monetization entry: creates tenant + owner + subscription.
-
-## When adding a feature
-
-- Confirm which plan/module it belongs to and gate it.
-- Add/extend entity + DTO + service + controller + module wiring.
-- Update `docs/END_TO_END_PLAN.md` status if you complete a roadmap item.
-- Keep PRs small and focused. See `CONTRIBUTING.md`.

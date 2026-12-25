@@ -14,6 +14,10 @@ import { ImportCoursesDto } from './dto/import-courses.dto';
 @Controller('lms')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.OWNER, UserRole.ADMIN, UserRole.HR, UserRole.LND)
+/**
+ * LmsController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class LmsController {
   constructor(private readonly lms: LmsService) {}
 

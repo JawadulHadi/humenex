@@ -4,6 +4,10 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 
 @Controller('tenants')
+/**
+ * TenantsController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class TenantsController {
   constructor(private readonly tenants: TenantsService) {}
 

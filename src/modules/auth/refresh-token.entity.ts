@@ -2,6 +2,10 @@
 import { BaseEntity } from '../../common/base.entity';
 
 @Entity('refresh_tokens')
+/**
+ * RefreshToken database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class RefreshToken extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

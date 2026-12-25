@@ -32,4 +32,8 @@ import { AppController } from './app.controller';
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
+/**
+ * AppModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class AppModule {}

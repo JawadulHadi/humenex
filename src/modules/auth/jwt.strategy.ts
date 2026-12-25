@@ -11,6 +11,10 @@ export interface JwtPayload {
 }
 
 @Injectable()
+/**
+ * JwtStrategy for the Humenex API.
+ * Handles tenant-scoped business logic within the modular monolith.
+ */
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(config: ConfigService) {
     super({

@@ -3,6 +3,10 @@ import { BaseEntity } from '../../common/base.entity';
 import { PlanCode, TenantStatus } from '../../common/enums';
 
 @Entity('tenants')
+/**
+ * Tenant database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Tenant extends BaseEntity {
   @Column({ type: 'varchar', length: 160 })
   name!: string;

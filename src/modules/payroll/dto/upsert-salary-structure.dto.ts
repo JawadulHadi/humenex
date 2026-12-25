@@ -1,5 +1,9 @@
 ﻿import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
+/**
+ * UpsertSalaryStructureDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class UpsertSalaryStructureDto {
   @IsUUID()
   employeeId!: string;

@@ -1,5 +1,9 @@
 ﻿import { IsDateString, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 
+/**
+ * HireApplicationDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class HireApplicationDto {
   @IsOptional() @IsString() @MaxLength(60)
   employeeNumber?: string;

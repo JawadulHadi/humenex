@@ -7,6 +7,10 @@ import { Subscription } from './subscription.entity';
 import { PLAN_CATALOG, PlanDefinition } from './plans.catalog';
 
 @Injectable()
+/**
+ * BillingService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class BillingService {
   constructor(
     @InjectRepository(Subscription)

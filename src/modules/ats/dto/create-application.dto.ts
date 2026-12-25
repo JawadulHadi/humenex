@@ -1,6 +1,10 @@
 ﻿import { IsEnum, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApplicationStatus } from '../../../common/enums';
 
+/**
+ * CreateApplicationDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class CreateApplicationDto {
   @IsUUID()
   jobId!: string;

@@ -3,6 +3,10 @@ import { BaseEntity } from '../../../common/base.entity';
 import { EnrollmentStatus } from '../../../common/enums';
 
 @Entity('enrollments')
+/**
+ * Enrollment database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Enrollment extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

@@ -10,4 +10,8 @@ import { PeopleController } from './people.controller';
   providers: [PeopleService],
   exports: [PeopleService, TypeOrmModule],
 })
+/**
+ * PeopleModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class PeopleModule {}

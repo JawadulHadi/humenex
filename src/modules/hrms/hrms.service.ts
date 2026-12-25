@@ -12,6 +12,10 @@ import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { BillingService } from '../billing/billing.service';
 
 @Injectable()
+/**
+ * HrmsService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class HrmsService {
   constructor(
     @InjectRepository(Department) private readonly departments: Repository<Department>,

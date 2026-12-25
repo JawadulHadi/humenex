@@ -1,6 +1,10 @@
 import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
 import { EmploymentStatus } from '../../../common/enums';
 
+/**
+ * UpdateEmployeeDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class UpdateEmployeeDto {
   @IsOptional()
   @IsString()

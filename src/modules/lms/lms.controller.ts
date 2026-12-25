@@ -9,6 +9,7 @@ import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { UpdateEnrollmentDto } from './dto/update-enrollment.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
+import { ImportCoursesDto } from './dto/import-courses.dto';
 
 @Controller('lms')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -19,6 +20,16 @@ export class LmsController {
   @Post('courses')
   createCourse(@CurrentUser() user: AuthUser, @Body() dto: CreateCourseDto) {
     return this.lms.createCourse(user.tenantId, dto);
+  }
+
+  @Post('courses/seed-samples')
+  seedSampleCourses(@CurrentUser() user: AuthUser) {
+    return this.lms.seedSampleCourses(user.tenantId);
+  }
+
+  @Post('courses/import')
+  importCourses(@CurrentUser() user: AuthUser, @Body() dto: ImportCoursesDto) {
+    return this.lms.importCourses(user.tenantId, dto);
   }
 
   @Get('courses')

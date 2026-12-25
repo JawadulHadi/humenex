@@ -1,18 +1,38 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Plus } from "lucide-react";
+import { Plus, Upload, Sparkles } from "lucide-react";
 
 type Course = { id: string; title: string; description?: string; status: string; durationMinutes?: number };
 type Enrollment = { id: string; courseId: string; personId: string; status: string; progressPercent: number };
 type Person = { id: string; firstName: string; lastName: string };
+
+function parseCsv(text: string) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l.trim().length > 0);
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  return lines.slice(1).map((line) => {
+    const cols = line.split(",").map((c) => c.trim());
+    const row: any = {};
+    headers.forEach((h, i) => { row[h] = cols[i] ?? ""; });
+    return {
+      title: row.title || "",
+      description: row.description || undefined,
+      status: row.status || "draft",
+      durationMinutes: row.durationminutes ? Number(row.durationminutes) : 0,
+    };
+  }).filter((r) => r.title);
+}
 
 export default function LearningPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
   const [err, setErr] = useState("");
+  const [msg, setMsg] = useState("");
   const [show, setShow] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  const [importText, setImportText] = useState("");
   const [form, setForm] = useState({ title: "", description: "", status: "published", durationMinutes: 60 });
   const [enrollForm, setEnrollForm] = useState({ courseId: "", personId: "" });
 
@@ -25,10 +45,38 @@ export default function LearningPage() {
     } catch(e:any){ setErr(e.message); }
   }
   useEffect(()=>{ load(); }, []);
-  async function create(e:React.FormEvent){ e.preventDefault(); try{ await api("/lms/courses",{method:"POST",body:JSON.stringify(form)}); setShow(false); setForm({title:"",description:"",status:"published",durationMinutes:60}); load(); } catch(e:any){ setErr(e.message);} }
-  async function enroll(e:React.FormEvent){ e.preventDefault(); try{ await api("/lms/enrollments",{method:"POST",body:JSON.stringify(enrollForm)}); load(); } catch(e:any){ setErr(e.message);} }
+  async function create(e:React.FormEvent){ e.preventDefault(); setErr(""); setMsg(""); try{ await api("/lms/courses",{method:"POST",body:JSON.stringify(form)}); setShow(false); setForm({title:"",description:"",status:"published",durationMinutes:60}); load(); } catch(e:any){ setErr(e.message);} }
+  async function enroll(e:React.FormEvent){ e.preventDefault(); setErr(""); setMsg(""); try{ await api("/lms/enrollments",{method:"POST",body:JSON.stringify(enrollForm)}); load(); } catch(e:any){ setErr(e.message);} }
   async function updateEnrollment(id: string, patch: Partial<Enrollment>) {
     try { await api(`/lms/enrollments/${id}`, { method:"PATCH", body: JSON.stringify(patch)}); load(); } catch(e:any){ setErr(e.message); }
+  }
+  async function seedSamples() {
+    setErr(""); setMsg("");
+    try {
+      const res = await api<any>("/lms/courses/seed-samples", { method: "POST", body: JSON.stringify({}) });
+      setMsg(`Loaded sample courses (created: ${res.createdCount ?? 0}, skipped: ${res.skippedCount ?? 0})`);
+      load();
+    } catch(e:any){ setErr(e.message); }
+  }
+  async function importCourses() {
+    setErr(""); setMsg("");
+    try {
+      let items: any[] = [];
+      const trimmed = importText.trim();
+      if (!trimmed) { setErr("Paste JSON or CSV course data first."); return; }
+      if (trimmed.startsWith("[")) items = JSON.parse(trimmed);
+      else if (trimmed.startsWith("{")) { const obj = JSON.parse(trimmed); items = Array.isArray(obj.courses) ? obj.courses : []; }
+      else items = parseCsv(trimmed);
+      if (!items.length) { setErr("No courses found to import."); return; }
+      const res = await api<any>("/lms/courses/import", { method: "POST", body: JSON.stringify({ courses: items }) });
+      setMsg(`Imported courses (created: ${res.createdCount ?? 0}, skipped: ${res.skippedCount ?? 0})`);
+      setImportText(""); setShowImport(false); load();
+    } catch(e:any){ setErr(e.message || "Import failed"); }
+  }
+  async function onFile(file: File | null) {
+    if (!file) return;
+    const text = await file.text();
+    setImportText(text);
   }
 
   const courseTitle = (id:string) => courses.find(c=>c.id===id)?.title || id.slice(0,8);
@@ -38,9 +86,23 @@ export default function LearningPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div><h1 className="text-3xl font-semibold tracking-tight">Learning</h1><p className="text-[var(--muted)] mt-2">Build skills that move with your people.</p></div>
-        <button className="btn btn-primary" onClick={()=>setShow(!show)}><Plus size={16}/> New course</button>
+        <div className="flex gap-2 flex-wrap">
+          <button className="btn btn-secondary" onClick={seedSamples}><Sparkles size={16}/> Load samples</button>
+          <button className="btn btn-secondary" onClick={()=>setShowImport(!showImport)}><Upload size={16}/> Import</button>
+          <button className="btn btn-primary" onClick={()=>setShow(!show)}><Plus size={16}/> New course</button>
+        </div>
       </div>
       {err && <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{err}</div>}
+      {msg && <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">{msg}</div>}
+
+      {showImport && <div className="card p-6 space-y-4">
+        <h2 className="font-semibold text-lg">Import courses (CSV or JSON)</h2>
+        <p className="text-sm text-[var(--muted)]">CSV columns: title,description,status,durationMinutes. Or paste a JSON array / {"{ courses: [...] }"}.</p>
+        <input className="input" type="file" accept=".csv,.json,.txt" onChange={(e)=>onFile(e.target.files?.[0] || null)} />
+        <textarea className="input min-h-32" value={importText} onChange={(e)=>setImportText(e.target.value)} placeholder={"title,description,status,durationMinutes\nSQL Basics,Learn SQL,published,90"} />
+        <div className="flex gap-2"><button className="btn btn-primary" onClick={importCourses}>Import</button><button className="btn btn-secondary" onClick={()=>setShowImport(false)}>Cancel</button></div>
+      </div>}
+
       {show && <form onSubmit={create} className="card p-6 grid gap-4 md:grid-cols-2">
         <div><label className="label">Title</label><input className="input" value={form.title} onChange={e=>setForm({...form,title:e.target.value})} required/></div>
         <div><label className="label">Duration (minutes)</label><input className="input" type="number" value={form.durationMinutes} onChange={e=>setForm({...form,durationMinutes:Number(e.target.value)})}/></div>
@@ -49,7 +111,7 @@ export default function LearningPage() {
       </form>}
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {courses.length===0 ? <div className="card p-6 text-[var(--muted)]">No courses yet. Create one to start building growth paths.</div> :
+        {courses.length===0 ? <div className="card p-6 text-[var(--muted)]">No courses yet. Load samples or create one to start building growth paths.</div> :
         courses.map(c => (
           <div key={c.id} className="card p-6">
             <div className="flex items-start justify-between gap-3">

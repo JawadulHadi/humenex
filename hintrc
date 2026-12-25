@@ -1,8 +1,0 @@
-{
-  "extends": [
-    "production"
-  ],
-  "hints": {
-    "typescript-config/strict": "off"
-  }
-}

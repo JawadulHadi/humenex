@@ -6,8 +6,9 @@ import { Enrollment } from './entities/enrollment.entity';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
+import { ImportCoursesDto } from './dto/import-courses.dto';
 import { BillingService } from '../billing/billing.service';
-import { EnrollmentStatus } from '../../common/enums';
+import { CourseStatus, EnrollmentStatus } from '../../common/enums';
 
 @Injectable()
 export class LmsService {
@@ -52,6 +53,61 @@ export class LmsService {
       await this.courses.update({ id, tenantId }, patch);
     }
     return this.getCourse(tenantId, id);
+  }
+
+  private sampleCoursesCatalog() {
+    return [
+      { title: 'Software Engineering Foundations', description: 'SDLC, requirements, version control, and engineering basics for new developers.', status: CourseStatus.PUBLISHED, durationMinutes: 90 },
+      { title: 'Git & GitHub Workflow', description: 'Branching, pull requests, code reviews, and collaboration best practices.', status: CourseStatus.PUBLISHED, durationMinutes: 75 },
+      { title: 'TypeScript for Backend Developers', description: 'Types, interfaces, generics, and safe API development patterns in TypeScript.', status: CourseStatus.PUBLISHED, durationMinutes: 120 },
+      { title: 'NestJS API Fundamentals', description: 'Modules, controllers, services, DTO validation, and guards in NestJS.', status: CourseStatus.PUBLISHED, durationMinutes: 150 },
+      { title: 'SQL & PostgreSQL Basics', description: 'Relational modeling, SQL queries, indexes, and PostgreSQL fundamentals.', status: CourseStatus.PUBLISHED, durationMinutes: 120 },
+      { title: 'REST API Design', description: 'Resource modeling, HTTP semantics, pagination, and error handling.', status: CourseStatus.PUBLISHED, durationMinutes: 90 },
+      { title: 'Testing Fundamentals', description: 'Unit/integration testing principles, test cases, and CI confidence.', status: CourseStatus.PUBLISHED, durationMinutes: 90 },
+      { title: 'Basic Engineering Mathematics', description: 'Core math for engineers: units, algebra, functions, and problem solving.', status: CourseStatus.PUBLISHED, durationMinutes: 120 },
+      { title: 'Engineering Drawing & Documentation Basics', description: 'Reading technical drawings, specs, and clear engineering documentation.', status: CourseStatus.PUBLISHED, durationMinutes: 90 },
+      { title: 'Workplace Communication', description: 'Professional communication, feedback, and collaboration skills.', status: CourseStatus.PUBLISHED, durationMinutes: 60 },
+      { title: 'Time Management & Productivity', description: 'Prioritization, planning, and sustainable productivity habits.', status: CourseStatus.PUBLISHED, durationMinutes: 45 },
+      { title: 'Information Security Awareness', description: 'Passwords, phishing, data handling, and secure workplace practices.', status: CourseStatus.PUBLISHED, durationMinutes: 45 },
+    ];
+  }
+
+  async seedSampleCourses(tenantId: string) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    const existing = await this.courses.find({ where: { tenantId } });
+    const existingTitles = new Set(existing.map((c) => c.title.trim().toLowerCase()));
+    const toCreate = this.sampleCoursesCatalog().filter((c) => !existingTitles.has(c.title.trim().toLowerCase()));
+    const created = toCreate.length
+      ? await this.courses.save(toCreate.map((c) => this.courses.create({ tenantId, ...c, description: c.description ?? null })))
+      : [];
+    return { createdCount: created.length, skippedCount: this.sampleCoursesCatalog().length - toCreate.length, courses: created };
+  }
+
+  async importCourses(tenantId: string, dto: ImportCoursesDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'lms');
+    const existing = await this.courses.find({ where: { tenantId } });
+    const existingTitles = new Set(existing.map((c) => c.title.trim().toLowerCase()));
+
+    const created: Course[] = [];
+    let skippedCount = 0;
+    for (const item of dto.courses) {
+      const key = item.title.trim().toLowerCase();
+      if (existingTitles.has(key)) {
+        skippedCount += 1;
+        continue;
+      }
+      existingTitles.add(key);
+      created.push(this.courses.create({
+        tenantId,
+        title: item.title.trim(),
+        description: item.description?.trim() || null,
+        status: item.status ?? CourseStatus.DRAFT,
+        durationMinutes: item.durationMinutes ?? 0,
+      }));
+    }
+
+    const saved = created.length ? await this.courses.save(created) : [];
+    return { createdCount: saved.length, skippedCount, courses: saved };
   }
 
   async getEnrollment(tenantId: string, id: string) {

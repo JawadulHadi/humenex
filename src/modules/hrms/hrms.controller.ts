@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { HrmsService } from './hrms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -10,6 +10,7 @@ import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { UpdateLeaveStatusDto } from './dto/update-leave-status.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
+import { UpdateDepartmentDto } from './dto/update-department.dto';
 
 @Controller('hrms')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -30,6 +31,11 @@ export class HrmsController {
   @Get('departments/:id')
   getDepartment(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.hrms.getDepartment(user.tenantId, id);
+  }
+
+  @Patch('departments/:id')
+  updateDepartment(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateDepartmentDto) {
+    return this.hrms.updateDepartment(user.tenantId, id, dto);
   }
 
   @Post('employees')
@@ -58,8 +64,17 @@ export class HrmsController {
   }
 
   @Get('leave-requests')
-  listLeaves(@CurrentUser() user: AuthUser) {
-    return this.hrms.listLeaveRequests(user.tenantId);
+  listLeaves(
+    @CurrentUser() user: AuthUser,
+    @Query('employeeId') employeeId?: string,
+    @Query('status') status?: 'pending' | 'approved' | 'rejected',
+  ) {
+    return this.hrms.listLeaveRequests(user.tenantId, { employeeId, status });
+  }
+
+  @Get('leave-requests/:id')
+  getLeave(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.hrms.getLeaveRequest(user.tenantId, id);
   }
 
   @Patch('leave-requests/:id/status')

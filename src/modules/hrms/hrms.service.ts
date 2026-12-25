@@ -8,6 +8,7 @@ import { CreateDepartmentDto } from './dto/create-department.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
+import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { BillingService } from '../billing/billing.service';
 
 @Injectable()
@@ -32,6 +33,14 @@ export class HrmsService {
     const department = await this.departments.findOne({ where: { id, tenantId } });
     if (!department) throw new NotFoundException('Department not found');
     return department;
+  }
+
+  async updateDepartment(tenantId: string, id: string, dto: UpdateDepartmentDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'hrms');
+    const department = await this.getDepartment(tenantId, id);
+    if (dto.name !== undefined) department.name = dto.name;
+    if (dto.description !== undefined) department.description = dto.description || null;
+    return this.departments.save(department);
   }
 
   async createEmployee(tenantId: string, dto: CreateEmployeeDto) {
@@ -78,14 +87,26 @@ export class HrmsService {
     return this.leaves.save(this.leaves.create({ tenantId, ...dto, reason: dto.reason ?? null, status: 'pending' }));
   }
 
-  listLeaveRequests(tenantId: string) {
-    return this.leaves.find({ where: { tenantId }, order: { createdAt: 'DESC' } });
+  listLeaveRequests(tenantId: string, filters?: { employeeId?: string; status?: 'pending' | 'approved' | 'rejected' }) {
+    return this.leaves.find({
+      where: {
+        tenantId,
+        ...(filters?.employeeId ? { employeeId: filters.employeeId } : {}),
+        ...(filters?.status ? { status: filters.status } : {}),
+      },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  async getLeaveRequest(tenantId: string, id: string) {
+    const leave = await this.leaves.findOne({ where: { id, tenantId } });
+    if (!leave) throw new NotFoundException('Leave request not found');
+    return leave;
   }
 
   async updateLeaveStatus(tenantId: string, id: string, status: 'pending' | 'approved' | 'rejected') {
     await this.billing.assertModuleEnabled(tenantId, 'hrms');
-    const leave = await this.leaves.findOne({ where: { id, tenantId } });
-    if (!leave) throw new NotFoundException('Leave request not found');
+    const leave = await this.getLeaveRequest(tenantId, id);
     leave.status = status;
     return this.leaves.save(leave);
   }

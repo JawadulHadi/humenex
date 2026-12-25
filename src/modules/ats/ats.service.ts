@@ -5,6 +5,8 @@ import { Job } from './entities/job.entity';
 import { Application } from './entities/application.entity';
 import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
+import { UpdateJobDto } from './dto/update-job.dto';
+import { UpdateApplicationDto } from './dto/update-application.dto';
 import { BillingService } from '../billing/billing.service';
 import { PeopleService } from '../people/people.service';
 import { ApplicationStatus, EmploymentStatus, JobStatus } from '../../common/enums';
@@ -50,6 +52,17 @@ export class AtsService {
     return this.jobs.save(job);
   }
 
+  async updateJob(tenantId: string, id: string, dto: UpdateJobDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'ats');
+    const job = await this.getJob(tenantId, id);
+    if (dto.title !== undefined) job.title = dto.title;
+    if (dto.department !== undefined) job.department = dto.department || null;
+    if (dto.location !== undefined) job.location = dto.location || null;
+    if (dto.status !== undefined) job.status = dto.status;
+    if (dto.description !== undefined) job.description = dto.description || null;
+    return this.jobs.save(job);
+  }
+
   async createApplication(tenantId: string, dto: CreateApplicationDto) {
     await this.billing.assertModuleEnabled(tenantId, 'ats');
     await this.getJob(tenantId, dto.jobId);
@@ -85,6 +98,14 @@ export class AtsService {
       throw new BadRequestException('Hired applications cannot be moved back');
     }
     app.status = status;
+    return this.applications.save(app);
+  }
+
+  async updateApplication(tenantId: string, id: string, dto: UpdateApplicationDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'ats');
+    const app = await this.getApplication(tenantId, id);
+    if (dto.source !== undefined) app.source = dto.source || null;
+    if (dto.notes !== undefined) app.notes = dto.notes || null;
     return this.applications.save(app);
   }
 

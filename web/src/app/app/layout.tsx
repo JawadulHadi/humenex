@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LayoutDashboard, Users, Briefcase, GraduationCap, Wallet, CreditCard, LogOut, Menu } from "lucide-react";
-import { getToken, logout } from "@/lib/api";
+import { getSession, logout as logoutSession } from "@/lib/api";
+import type { Session } from "@/lib/types";
 
 const nav = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
@@ -18,25 +19,40 @@ const nav = [
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<any>(null);
-  const [tenant, setTenant] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) { router.replace("/login"); return; }
-    const u = localStorage.getItem("humenex_user");
-    const t = localStorage.getItem("humenex_tenant");
-    if (u) setUser(JSON.parse(u));
-    if (t) setTenant(JSON.parse(t));
+    let mounted = true;
+    (async () => {
+      const s = await getSession();
+      if (!mounted) return;
+      if (!s) {
+        router.replace("/login");
+        return;
+      }
+      setSession(s);
+      setLoading(false);
+    })();
+    return () => { mounted = false; };
   }, [router]);
 
-  async function onLogout() {
-    try {
-      await logout();
-    } finally {
-      router.replace("/login");
-    }
+  async function logout() {
+    await logoutSession();
+    router.push("/login");
+    router.refresh();
+  }
+
+  const user = session?.user;
+  const tenant = session?.tenant;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[var(--bg)] flex items-center justify-center text-[var(--muted)]">
+        Loading workspace...
+      </div>
+    );
   }
 
   return (
@@ -66,7 +82,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="text-sm font-medium">{user ? `${user.firstName} ${user.lastName}` : ""}</div>
             <div className="text-xs text-[var(--muted)]">{user?.email || ""}</div>
           </div>
-          <button onClick={onLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--muted)] hover:bg-[var(--surface-2)]">
+          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--muted)] hover:bg-[var(--surface-2)]">
             <LogOut size={18} /> Sign out
           </button>
         </div>

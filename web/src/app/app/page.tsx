@@ -2,17 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Users, Briefcase, GraduationCap, Wallet, ArrowRight, Plus } from "lucide-react";
-import { api } from "@/lib/api";
+import { Users, Briefcase, GraduationCap, Wallet, ArrowRight } from "lucide-react";
+import { api, getSession } from "@/lib/api";
+import type { Session } from "@/lib/types";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState({ people: 0, jobs: 0, courses: 0, runs: 0 });
-  const [tenant, setTenant] = useState<any>(null);
+  const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
-    const t = localStorage.getItem("humenex_tenant");
-    if (t) setTenant(JSON.parse(t));
     async function load() {
+      const s = await getSession();
+      setSession(s);
       try {
         const [people, jobs, courses, runs] = await Promise.all([
           api<any[]>("/people").catch(() => []),
@@ -21,7 +22,9 @@ export default function DashboardPage() {
           api<any[]>("/payroll/runs").catch(() => []),
         ]);
         setStats({ people: people.length, jobs: jobs.length, courses: courses.length, runs: runs.length });
-      } catch {}
+      } catch {
+        // Keep dashboard resilient; individual pages show detailed errors.
+      }
     }
     load();
   }, []);
@@ -32,6 +35,8 @@ export default function DashboardPage() {
     { label: "Courses", value: stats.courses, icon: GraduationCap, href: "/app/learning", color: "bg-[#f7f1e3] text-[#9a7428]" },
     { label: "Pay runs", value: stats.runs, icon: Wallet, href: "/app/payroll", color: "bg-[#f3ecea] text-[#8a5a52]" },
   ];
+
+  const tenant = session?.tenant;
 
   return (
     <div className="space-y-8">

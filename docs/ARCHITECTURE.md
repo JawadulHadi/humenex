@@ -216,9 +216,7 @@ sequenceDiagram
     API->>DB: Create subscription (plan/seat limit)
     API->>DB: Create owner user (hashed password)
     API->>DB: COMMIT
-    API-->>Web: Access token + refresh token JSON + user + tenant
-    API-->>Web: Set HttpOnly refresh cookie
-    Web->>Web: Store returned tokens in localStorage (current frontend)
+    API-->>Web: JWT + user + tenant
     Web-->>User: Workspace ready
 ```
 
@@ -276,11 +274,10 @@ sequenceDiagram
 | Initial schema migration | Done | `20261223180000-InitialHumenexSchema` applied. |
 | Tenant-safety constraints migration | Done (added) | Unique/FK constraints for tenant-owned records (`20261224013000-TenantSafetyConstraints`). |
 | Transactional registration | Done | Register now creates tenant+subscription+owner user in one DB transaction. |
-| Transactional hire flow | Implemented, integration test present | Employee creation and application HIRED update use one transaction; PostgreSQL CI execution is being wired. |
-| Transactional payroll run | Implemented, integration test present | Run and payslip writes share a transaction; unique tenant/period index backs duplicate prevention; no approval workflow yet. |
-| Refresh tokens + cookie | Partial | Token hashes, rotation/revoke and HttpOnly refresh cookie exist; refresh token is also returned in JSON and frontend stores tokens in localStorage. |
-| CSRF/BFF and server-side session | Planned | Cookie is not yet the sole auth mechanism; server-side workspace/session checks still need implementation. |
-| Integration tests (tenant isolation, rollback) | Present, CI integration pending | `src/integration/phase1.integration.spec.ts` covers registration, refresh, tenant separation, and duplicate payroll period; broaden rollback and cross-tenant relation checks. |
+| Transactional hire flow | In progress | Move employee creation + application status update into a single transaction. |
+| Transactional/idempotent payroll run | In progress | Add transaction + unique period guard + safer calculation path. |
+| Auth hardening (refresh/cookie/BFF/CSRF) | In progress | Refresh tokens + Next.js BFF route handlers with HttpOnly cookies implemented; CSRF/origin hardening and session revocation still needed. |
+| Integration tests (tenant isolation, rollback) | Planned | Add after transactional service refactor. |
 
 ## 7. Security and tenancy rules (must hold)
 
@@ -293,8 +290,8 @@ sequenceDiagram
 
 ## 8. Next implementation slices
 
-1. Add PostgreSQL CI service, apply migrations, and execute `npm run test:integration`.
-2. Move frontend refresh/access tokens out of localStorage into the cookie/BFF session path, with CSRF protections.
-3. Add transaction rollback, cross-tenant foreign-key, and concurrent refresh/seat-limit integration tests.
+1. Finish transactional hire + payroll run and run migration for constraints.
+2. Add refresh-token/session model (DB table + migration) and cookie/BFF auth path.
+3. Add integration tests for cross-tenant denial and transaction rollback.
 4. Harden schema with composite tenant FKs/uniques for memberships and owned relations.
-5. Add payroll approval/state transitions after supported legal/currency scope is agreed.
+5. Continue frontend auth hardening: server-validated session/BFF is in place (no localStorage token boundary); add CSRF/origin protections, stronger session lifecycle, and server-side route guards.

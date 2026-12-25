@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { api, setSession } from '@/lib/api';
+import { api } from '@/lib/api';
 import type { AuthResponse } from "@/lib/types";
 
 export default function RegisterPage() {
@@ -27,14 +27,15 @@ export default function RegisterPage() {
     setError("");
     setLoading(true);
     try {
-      const res = await api<AuthResponse>("/auth/register", {
+      await api<AuthResponse>("/auth/register", {
         method: "POST",
         body: JSON.stringify(form),
       });
-      setSession(res.accessToken, undefined, res.user, res.tenant);
       router.push("/app");
-    } catch (err: any) {
-      setError(err.message || "Could not create workspace");
+      router.refresh();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Could not create workspace";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -99,4 +100,3 @@ export default function RegisterPage() {
     </main>
   );
 }
-

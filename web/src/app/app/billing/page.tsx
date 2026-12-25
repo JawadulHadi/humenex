@@ -4,7 +4,6 @@ import { api } from "@/lib/api";
 
 export default function BillingPage() {
   const [plans, setPlans] = useState<any[]>([]);
-  const [sub, setSub] = useState<any>(null);
   const [usage, setUsage] = useState<any>(null);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
@@ -13,8 +12,6 @@ export default function BillingPage() {
     try {
       const p = await api<any>("/billing/plans");
       setPlans(p.plans || []);
-      const s = await api<any>("/billing/subscription").catch(()=>null);
-      setSub(s);
       const u = await api<any>("/billing/usage").catch(()=>null);
       setUsage(u);
     } catch(e:any){ setErr(e.message); }
@@ -26,13 +23,11 @@ export default function BillingPage() {
     try {
       await api("/billing/change-plan", { method:"POST", body: JSON.stringify({ planCode }) });
       setMsg(`Plan changed to ${planCode}.`);
-      const t = localStorage.getItem("humenex_tenant");
-      if (t) { const tenant = JSON.parse(t); tenant.planCode = planCode; localStorage.setItem("humenex_tenant", JSON.stringify(tenant)); }
-      load();
+      await load();
     } catch(e:any){ setErr(e.message); }
   }
 
-  const current = sub?.subscription?.planCode || usage?.subscription?.planCode;
+  const current = usage?.subscription?.planCode;
 
   return (
     <div className="space-y-6">

@@ -1,12 +1,16 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Plus } from "lucide-react";
 
 type Person = { id: string; firstName: string; lastName: string; email: string; personType: string; phone?: string };
+type Leave = { id: string; employeeId: string; type: string; startDate: string; endDate: string; status: string; reason?: string };
+type Employee = { id: string; personId: string };
 
 export default function PeoplePage() {
   const [items, setItems] = useState<Person[]>([]);
+  const [leaves, setLeaves] = useState<Leave[]>([]);
+  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [show, setShow] = useState(false);
@@ -14,7 +18,14 @@ export default function PeoplePage() {
 
   async function load() {
     setLoading(true);
-    try { setItems(await api<Person[]>("/people")); }
+    try {
+      const [p, l, e] = await Promise.all([
+        api<Person[]>("/people"),
+        api<Leave[]>("/hrms/leave-requests").catch(()=>[]),
+        api<Employee[]>("/hrms/employees").catch(()=>[]),
+      ]);
+      setItems(p); setLeaves(l); setEmployees(e);
+    }
     catch (e: any) { setError(e.message); }
     finally { setLoading(false); }
   }
@@ -28,6 +39,17 @@ export default function PeoplePage() {
       setShow(false); load();
     } catch (e: any) { setError(e.message); }
   }
+
+  async function updateLeave(id: string, status: string) {
+    try { await api(`/hrms/leave-requests/${id}/status`, { method: "PATCH", body: JSON.stringify({ status })}); load(); }
+    catch(e:any){ setError(e.message); }
+  }
+
+  const personNameByEmployee = (employeeId: string) => {
+    const emp = employees.find(e => e.id === employeeId);
+    const p = items.find(x => x.id === emp?.personId);
+    return p ? `${p.firstName} ${p.lastName}` : employeeId.slice(0,8);
+  };
 
   return (
     <div className="space-y-6">
@@ -71,12 +93,29 @@ export default function PeoplePage() {
                   <td className="px-6 py-4 font-medium">{p.firstName} {p.lastName}</td>
                   <td className="px-6 py-4 text-[var(--muted)]">{p.email}</td>
                   <td className="px-6 py-4"><span className="pill capitalize">{p.personType}</span></td>
-                  <td className="px-6 py-4 text-[var(--muted)]">{p.phone || "—"}</td>
+                  <td className="px-6 py-4 text-[var(--muted)]">{p.phone || ""}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>}
+      </div>
+
+      <div className="card overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--line)] font-medium">Leave requests</div>
+        {leaves.length === 0 ? <div className="p-6 text-[var(--muted)]">No leave requests yet.</div> :
+        <div className="divide-y divide-[var(--line)]">{leaves.map(l => (
+          <div key={l.id} className="px-6 py-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="font-medium">{personNameByEmployee(l.employeeId)}</div>
+              <div className="text-sm text-[var(--muted)] capitalize">{l.type}  {l.startDate} to {l.endDate}  {l.status}</div>
+            </div>
+            <div className="flex gap-2">
+              <button className="btn btn-secondary text-xs" onClick={()=>updateLeave(l.id, 'approved')} disabled={l.status==='approved'}>Approve</button>
+              <button className="btn btn-secondary text-xs" onClick={()=>updateLeave(l.id, 'rejected')} disabled={l.status==='rejected'}>Reject</button>
+            </div>
+          </div>
+        ))}</div>}
       </div>
     </div>
   );

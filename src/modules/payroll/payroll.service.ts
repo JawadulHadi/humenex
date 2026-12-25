@@ -55,49 +55,56 @@ export class PayrollService {
   async createRun(tenantId: string, dto: CreatePayrollRunDto) {
     await this.billing.assertModuleEnabled(tenantId, 'payroll');
 
-    return this.dataSource.transaction(async (manager) => {
-      const runRepo = manager.getRepository(PayrollRun);
-      const structRepo = manager.getRepository(SalaryStructure);
-      const payslipRepo = manager.getRepository(Payslip);
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const runRepo = manager.getRepository(PayrollRun);
+        const structRepo = manager.getRepository(SalaryStructure);
+        const payslipRepo = manager.getRepository(Payslip);
 
-      const existing = await runRepo.findOne({ where: { tenantId, period: dto.period } });
-      if (existing) throw new BadRequestException(`Payroll run for ${dto.period} already exists`);
+        const existing = await runRepo.findOne({ where: { tenantId, period: dto.period } });
+        if (existing) throw new BadRequestException(`Payroll run for ${dto.period} already exists`);
 
-      const run = await runRepo.save(runRepo.create({
-        tenantId,
-        period: dto.period,
-        status: PayrollRunStatus.DRAFT,
-        processedAt: null,
-      }));
-
-      const structures = await structRepo.find({ where: { tenantId } });
-      const slips = structures.map((s) => {
-        const base = toCents(s.baseSalary);
-        const allowances = toCents(s.allowances);
-        const deductions = toCents(s.deductions);
-        const gross = base + allowances;
-        const net = gross - deductions;
-        return payslipRepo.create({
+        const run = await runRepo.save(runRepo.create({
           tenantId,
-          payrollRunId: run.id,
-          employeeId: s.employeeId,
-          grossPay: fromCents(gross),
-          totalDeductions: fromCents(deductions),
-          netPay: fromCents(net),
-          currency: s.currency,
+          period: dto.period,
+          status: PayrollRunStatus.DRAFT,
+          processedAt: null,
+        }));
+
+        const structures = await structRepo.find({ where: { tenantId } });
+        const slips = structures.map((s) => {
+          const base = toCents(s.baseSalary);
+          const allowances = toCents(s.allowances);
+          const deductions = toCents(s.deductions);
+          const gross = base + allowances;
+          const net = gross - deductions;
+          return payslipRepo.create({
+            tenantId,
+            payrollRunId: run.id,
+            employeeId: s.employeeId,
+            grossPay: fromCents(gross),
+            totalDeductions: fromCents(deductions),
+            netPay: fromCents(net),
+            currency: s.currency,
+          });
         });
+
+        if (slips.length > 0) {
+          await payslipRepo.save(slips);
+          run.status = PayrollRunStatus.PROCESSED;
+          run.processedAt = new Date();
+          await runRepo.save(run);
+        }
+
+        const savedSlips = await payslipRepo.find({ where: { tenantId, payrollRunId: run.id } });
+        return { ...run, payslips: savedSlips };
       });
-
-      if (slips.length > 0) {
-        await payslipRepo.save(slips);
-        run.status = PayrollRunStatus.PROCESSED;
-        run.processedAt = new Date();
-        await runRepo.save(run);
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        throw new BadRequestException(`Payroll run for ${dto.period} already exists`);
       }
-
-      const savedSlips = await payslipRepo.find({ where: { tenantId, payrollRunId: run.id } });
-      return { ...run, payslips: savedSlips };
-    });
+      throw err;
+    }
   }
 
   listRuns(tenantId: string) {

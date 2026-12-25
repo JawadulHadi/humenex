@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, NotFoundException, Param, Post, UseGuards } from '@nestjs/common';
 import { PeopleService } from './people.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
@@ -34,5 +34,12 @@ export class PeopleController {
   @Get()
   list(@CurrentUser() user: AuthUser) {
     return this.people.listByTenant(user.tenantId);
+  }
+
+  @Get(':id')
+  async getById(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    const person = await this.people.findById(user.tenantId, id);
+    if (!person) throw new NotFoundException('Person not found');
+    return person;
   }
 }

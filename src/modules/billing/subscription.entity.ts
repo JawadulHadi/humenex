@@ -4,6 +4,10 @@ import { PlanCode, SubscriptionStatus } from '../../common/enums';
 import { Tenant } from '../tenants/tenant.entity';
 
 @Entity('subscriptions')
+/**
+ * Subscription database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Subscription extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

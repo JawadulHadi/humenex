@@ -1,6 +1,10 @@
 ﻿import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
+/**
+ * PaginationQueryDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class PaginationQueryDto {
   @IsOptional()
   @Type(() => Number)

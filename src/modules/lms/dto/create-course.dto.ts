@@ -1,6 +1,10 @@
 ﻿import { IsEnum, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
 import { CourseStatus } from '../../../common/enums';
 
+/**
+ * CreateCourseDto input contract.
+ * Validates incoming API payload fields.
+ */
 export class CreateCourseDto {
   @IsString() @MinLength(2) @MaxLength(160)
   title!: string;

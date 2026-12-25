@@ -1,3 +1,7 @@
+/**
+ * Browser API client for Humenex web.
+ * Calls same-origin BFF routes (cookie session) and normalizes API errors.
+ */
 ﻿export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || '/api';
 
 export type ApiError = { message?: string | string[]; statusCode?: number; error?: string };

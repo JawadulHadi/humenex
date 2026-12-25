@@ -4,6 +4,10 @@ import { BaseEntity } from '../../../common/base.entity';
 export type LeaveStatus = 'pending' | 'approved' | 'rejected';
 
 @Entity('leave_requests')
+/**
+ * LeaveRequest database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class LeaveRequest extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

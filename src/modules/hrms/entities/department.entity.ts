@@ -1,6 +1,10 @@
 ﻿import { Column, Entity, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/base.entity';
 @Entity('departments')
+/**
+ * Department database entity.
+ * Represents a tenant-scoped persisted record.
+ */
 export class Department extends BaseEntity {
   @Index()
   @Column({ type: 'uuid' })

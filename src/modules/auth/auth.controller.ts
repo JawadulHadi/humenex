@@ -22,6 +22,10 @@ function cookieOptions(days: number) {
 }
 
 @Controller('auth')
+/**
+ * AuthController for the Humenex API.
+ * Exposes tenant-scoped HTTP endpoints with validation and auth guards.
+ */
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 

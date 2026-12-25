@@ -11,6 +11,10 @@ import { BillingService } from '../billing/billing.service';
 import { CourseStatus, EnrollmentStatus } from '../../common/enums';
 
 @Injectable()
+/**
+ * LmsService for the Humenex API.
+ * Contains tenant-scoped business rules and data access.
+ */
 export class LmsService {
   constructor(
     @InjectRepository(Course) private readonly courses: Repository<Course>,

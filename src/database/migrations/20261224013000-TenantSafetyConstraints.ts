@@ -1,5 +1,9 @@
 ﻿import { MigrationInterface, QueryRunner } from "typeorm";
 
+/**
+ * TenantSafetyConstraints20261224013000 for the Humenex API.
+ * Handles tenant-scoped business logic within the modular monolith.
+ */
 export class TenantSafetyConstraints20261224013000 implements MigrationInterface {
   name = 'TenantSafetyConstraints20261224013000'
 

@@ -1,6 +1,10 @@
 ﻿import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 
 @Catch()
+/**
+ * AllExceptionsFilter for the Humenex API.
+ * Normalizes API error responses and logging.
+ */
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 

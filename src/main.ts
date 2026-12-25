@@ -9,6 +9,10 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
+/**
+ * Bootstraps the Humenex NestJS API.
+ * Configures security middleware, validation, CORS, Swagger, and the global /api prefix.
+ */
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   app.setGlobalPrefix('api');

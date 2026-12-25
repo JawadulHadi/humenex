@@ -12,4 +12,8 @@ import { BillingModule } from '../billing/billing.module';
   providers: [LmsService],
   exports: [LmsService],
 })
+/**
+ * LmsModule for the Humenex API.
+ * NestJS module wiring for this domain.
+ */
 export class LmsModule {}

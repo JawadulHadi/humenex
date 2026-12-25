@@ -145,4 +145,10 @@ export class PayrollService {
       order: { createdAt: 'DESC' },
     });
   }
+
+  async getPayslip(tenantId: string, id: string) {
+    const slip = await this.payslips.findOne({ where: { id, tenantId } });
+    if (!slip) throw new NotFoundException('Payslip not found');
+    return slip;
+  }
 }

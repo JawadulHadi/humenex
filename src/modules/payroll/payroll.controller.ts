@@ -49,5 +49,10 @@ export class PayrollController {
   listPayslips(@CurrentUser() user: AuthUser, @Query('runId') runId?: string) {
     return this.payroll.listPayslips(user.tenantId, runId);
   }
+
+  @Get('payslips/:id')
+  getPayslip(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.payroll.getPayslip(user.tenantId, id);
+  }
 }
 

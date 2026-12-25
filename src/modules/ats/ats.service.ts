@@ -7,7 +7,7 @@ import { CreateJobDto } from './dto/create-job.dto';
 import { CreateApplicationDto } from './dto/create-application.dto';
 import { BillingService } from '../billing/billing.service';
 import { PeopleService } from '../people/people.service';
-import { ApplicationStatus, EmploymentStatus } from '../../common/enums';
+import { ApplicationStatus, EmploymentStatus, JobStatus } from '../../common/enums';
 import { HireApplicationDto } from './dto/hire-application.dto';
 import { Employee } from '../hrms/entities/employee.entity';
 
@@ -41,6 +41,13 @@ export class AtsService {
     const job = await this.jobs.findOne({ where: { id, tenantId } });
     if (!job) throw new NotFoundException('Job not found');
     return job;
+  }
+
+  async updateJobStatus(tenantId: string, id: string, status: JobStatus) {
+    await this.billing.assertModuleEnabled(tenantId, 'ats');
+    const job = await this.getJob(tenantId, id);
+    job.status = status;
+    return this.jobs.save(job);
   }
 
   async createApplication(tenantId: string, dto: CreateApplicationDto) {

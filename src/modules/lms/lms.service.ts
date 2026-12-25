@@ -37,6 +37,12 @@ export class LmsService {
     return course;
   }
 
+  async getEnrollment(tenantId: string, id: string) {
+    const enrollment = await this.enrollments.findOne({ where: { id, tenantId } });
+    if (!enrollment) throw new NotFoundException('Enrollment not found');
+    return enrollment;
+  }
+
   async enroll(tenantId: string, dto: CreateEnrollmentDto) {
     await this.billing.assertModuleEnabled(tenantId, 'lms');
     await this.getCourse(tenantId, dto.courseId);

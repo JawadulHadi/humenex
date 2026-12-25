@@ -40,12 +40,18 @@ export class LmsService {
 
   async updateCourse(tenantId: string, id: string, dto: UpdateCourseDto) {
     await this.billing.assertModuleEnabled(tenantId, 'lms');
-    const course = await this.getCourse(tenantId, id);
-    if (dto.title !== undefined) course.title = dto.title;
-    if (dto.description !== undefined) course.description = dto.description || null;
-    if (dto.status !== undefined) course.status = dto.status;
-    if (dto.durationMinutes !== undefined) course.durationMinutes = dto.durationMinutes;
-    return this.courses.save(course);
+    await this.getCourse(tenantId, id);
+
+    const patch: Partial<Course> = {};
+    if (dto.title !== undefined) patch.title = dto.title;
+    if (dto.description !== undefined) patch.description = dto.description || null;
+    if (dto.status !== undefined) patch.status = dto.status;
+    if (dto.durationMinutes !== undefined) patch.durationMinutes = dto.durationMinutes;
+
+    if (Object.keys(patch).length > 0) {
+      await this.courses.update({ id, tenantId }, patch);
+    }
+    return this.getCourse(tenantId, id);
   }
 
   async getEnrollment(tenantId: string, id: string) {

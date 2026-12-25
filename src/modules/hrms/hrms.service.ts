@@ -7,6 +7,7 @@ import { LeaveRequest } from './entities/leave-request.entity';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
+import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import { BillingService } from '../billing/billing.service';
 
 @Injectable()
@@ -25,6 +26,12 @@ export class HrmsService {
 
   listDepartments(tenantId: string) {
     return this.departments.find({ where: { tenantId }, order: { name: 'ASC' } });
+  }
+
+  async getDepartment(tenantId: string, id: string) {
+    const department = await this.departments.findOne({ where: { id, tenantId } });
+    if (!department) throw new NotFoundException('Department not found');
+    return department;
   }
 
   async createEmployee(tenantId: string, dto: CreateEmployeeDto) {
@@ -51,6 +58,18 @@ export class HrmsService {
     const emp = await this.employees.findOne({ where: { id, tenantId } });
     if (!emp) throw new NotFoundException('Employee not found');
     return emp;
+  }
+
+  async updateEmployee(tenantId: string, id: string, dto: UpdateEmployeeDto) {
+    await this.billing.assertModuleEnabled(tenantId, 'hrms');
+    const emp = await this.getEmployee(tenantId, id);
+    if (dto.employeeNumber !== undefined) emp.employeeNumber = dto.employeeNumber || null;
+    if (dto.departmentId !== undefined) emp.departmentId = dto.departmentId || null;
+    if (dto.title !== undefined) emp.title = dto.title || null;
+    if (dto.status !== undefined) emp.status = dto.status;
+    if (dto.hireDate !== undefined) emp.hireDate = dto.hireDate || null;
+    if (dto.baseSalary !== undefined) emp.baseSalary = dto.baseSalary || null;
+    return this.employees.save(emp);
   }
 
   async createLeaveRequest(tenantId: string, dto: CreateLeaveRequestDto) {

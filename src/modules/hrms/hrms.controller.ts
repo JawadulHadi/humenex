@@ -9,6 +9,7 @@ import { CreateDepartmentDto } from './dto/create-department.dto';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { UpdateLeaveStatusDto } from './dto/update-leave-status.dto';
+import { UpdateEmployeeDto } from './dto/update-employee.dto';
 
 @Controller('hrms')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -26,6 +27,11 @@ export class HrmsController {
     return this.hrms.listDepartments(user.tenantId);
   }
 
+  @Get('departments/:id')
+  getDepartment(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.hrms.getDepartment(user.tenantId, id);
+  }
+
   @Post('employees')
   createEmployee(@CurrentUser() user: AuthUser, @Body() dto: CreateEmployeeDto) {
     return this.hrms.createEmployee(user.tenantId, dto);
@@ -39,6 +45,11 @@ export class HrmsController {
   @Get('employees/:id')
   getEmployee(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.hrms.getEmployee(user.tenantId, id);
+  }
+
+  @Patch('employees/:id')
+  updateEmployee(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdateEmployeeDto) {
+    return this.hrms.updateEmployee(user.tenantId, id, dto);
   }
 
   @Post('leave-requests')

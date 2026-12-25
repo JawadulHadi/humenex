@@ -1,4 +1,4 @@
-﻿import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { PayrollService } from './payroll.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -7,6 +7,7 @@ import { UserRole } from '../../common/enums';
 import { CurrentUser, AuthUser } from '../../common/decorators/current-user.decorator';
 import { UpsertSalaryStructureDto } from './dto/upsert-salary-structure.dto';
 import { CreatePayrollRunDto } from './dto/create-payroll-run.dto';
+import { UpdatePayrollRunStatusDto } from './dto/update-payroll-run-status.dto';
 
 @Controller('payroll')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -37,6 +38,11 @@ export class PayrollController {
   @Get('runs/:id')
   getRun(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.payroll.getRun(user.tenantId, id);
+  }
+
+  @Patch('runs/:id/status')
+  updateRunStatus(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() dto: UpdatePayrollRunStatusDto) {
+    return this.payroll.updateRunStatus(user.tenantId, id, dto.status);
   }
 
   @Get('payslips')

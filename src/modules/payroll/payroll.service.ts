@@ -111,6 +111,27 @@ export class PayrollService {
     return { ...run, payslips: slips };
   }
 
+  async updateRunStatus(tenantId: string, id: string, status: PayrollRunStatus) {
+    await this.billing.assertModuleEnabled(tenantId, 'payroll');
+    const run = await this.runs.findOne({ where: { id, tenantId } });
+    if (!run) throw new NotFoundException('Payroll run not found');
+
+    const allowed: Record<PayrollRunStatus, PayrollRunStatus[]> = {
+      [PayrollRunStatus.DRAFT]: [PayrollRunStatus.PROCESSED],
+      [PayrollRunStatus.PROCESSED]: [PayrollRunStatus.PAID],
+      [PayrollRunStatus.PAID]: [],
+    };
+
+    if (!allowed[run.status].includes(status)) {
+      throw new BadRequestException(`Cannot transition payroll run from ${run.status} to ${status}`);
+    }
+
+    run.status = status;
+    if (status === PayrollRunStatus.PROCESSED) run.processedAt = run.processedAt ?? new Date();
+    if (status === PayrollRunStatus.PAID) run.processedAt = run.processedAt ?? new Date();
+    return this.runs.save(run);
+  }
+
   async listPayslips(tenantId: string, runId?: string) {
     return this.payslips.find({
       where: { tenantId, ...(runId ? { payrollRunId: runId } : {}) },

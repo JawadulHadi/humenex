@@ -1,7 +1,5 @@
 ﻿import { Column, Entity, Index } from 'typeorm';
 import { BaseEntity } from '../../../common/base.entity';
-import { EmploymentStatus } from '../../../common/enums';
-
 @Entity('departments')
 export class Department extends BaseEntity {
   @Index()
